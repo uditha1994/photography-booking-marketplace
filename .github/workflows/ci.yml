@@ -1,0 +1,50 @@
+name: CI
+
+on:
+  pull_request:
+    branches: [main, dev]
+  push:
+    branches: [main, dev]
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_USER: pbm
+          POSTGRES_PASSWORD: pbm_local_only
+          POSTGRES_DB: pbm_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U pbm -d pbm_test"
+          --health-interval 2s
+          --health-timeout 3s
+          --health-retries 30
+    env:
+      API_URL: http://localhost:4000
+      NEXTAUTH_URL: http://localhost:3000
+      VITE_API_URL: http://localhost:4000
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm format:check
+      - run: pnpm build
+      - run: pnpm lint
+      - run: pnpm typecheck
+      - run: pnpm test
