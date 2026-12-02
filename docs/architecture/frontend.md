@@ -1,0 +1,63 @@
+# Frontend
+
+## Surfaces
+
+| Surface | Application | Path | Rendering | Indexed |
+| --- | --- | --- | --- | --- |
+| Public marketplace | `apps/web` | `/` | Server | Yes |
+| Client dashboard | `apps/web` | `/account` | Server, signed in | No |
+| Vendor dashboard | `apps/web` | `/vendor` | Server, signed in | No |
+| Admin console | `apps/admin` | separate host | Browser | No, blocked |
+
+The admin console is its own application, so its code never reaches a public
+visitor and it can be restricted by network.
+
+## apps/web
+
+```
+src/
+  app/
+    (public)/        home, category and district pages, vendor profile, package
+    (auth)/sign-in/
+    account/         client dashboard
+    vendor/          vendor dashboard
+    api/auth/        Auth.js route
+  lib/               API client, session helpers
+  components/        components used only by this application
+```
+
+- Pages are Server Components and call the API from the server. A Client
+  Component is used where the person interacts, such as a form or a filter.
+- The API access token stays in the encrypted Auth.js cookie and is read on the
+  server only. It is never part of the session object the browser can fetch.
+- `account` and `vendor` layouts check the role on the server. The API checks it
+  again on every request, and that second check is the one that counts.
+
+### Public routes, planned
+
+| Route | Purpose | Week |
+| --- | --- | --- |
+| `/` | Home with category entry points | 1 |
+| `/[category]` | Category page | 4 |
+| `/[category]/[district]` | Category in a district | 4 |
+| `/photographers/[slug]` | Vendor profile | 4 |
+| `/photographers/[slug]/packages/[id]` | Package with the full inclusion list | 4 |
+| `/how-it-works`, `/terms`, `/refunds` | Information pages | 7 |
+
+## apps/admin
+
+React, Vite, React Router and TanStack Query. It talks to the API directly from
+the browser with an HttpOnly cookie, so no token is readable by script.
+
+## packages/ui
+
+Small components in the shadcn/ui style, written with Tailwind and used by both
+applications. A component moves here when both applications need it, not before.
+Colours and type are tokens in `packages/ui/src/theme.css`.
+
+## Rules
+
+- Phone first. Most visitors arrive on one.
+- Labels for a vendor type come from the API, not from a constant in a page.
+- No bare "starting from" price anywhere. Use the package range.
+- Interface text is kept out of logic so Sinhala and Tamil can be added in 1.2.
