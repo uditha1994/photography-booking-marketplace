@@ -1,0 +1,478 @@
+generator client {
+  provider     = "prisma-client"
+  output       = "../src/generated/prisma"
+  moduleFormat = "esm"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+// ---------------------------------------------------------------- identity
+
+enum UserRole {
+  CLIENT
+  VENDOR
+  ADMIN
+}
+
+enum UserStatus {
+  ACTIVE
+  SUSPENDED
+}
+
+model User {
+  id           String     @id @default(uuid()) @db.Uuid
+  email        String     @unique // stored in lower case
+  passwordHash String
+  name         String
+  phone        String?
+  role         UserRole
+  status       UserStatus @default(ACTIVE)
+  tokenVersion Int        @default(0) // raised to end every session
+  createdAt    DateTime   @default(now()) @db.Timestamptz(3)
+  updatedAt    DateTime   @updatedAt @db.Timestamptz(3)
+
+  vendor         Vendor?
+  bookings       Booking[]
+  bookingEvents  BookingEvent[]
+  messages       Message[]
+  shortlist      ShortlistItem[]
+  files          StoredFile[]
+  reviewedVendor VendorVerification[]
+  disputes       Dispute[]
+  auditLogs      AuditLog[]
+}
+
+// --------------------------------------------------------------- catalogue
+
+model VendorType {
+  id            String  @id @default(uuid()) @db.Uuid
+  code          String  @unique // PHOTOGRAPHER, later DJ, DECORATOR
+  labelSingular String
+  labelPlural   String
+  attributeSet  String // key of a set in packages/shared
+  isOpen        Boolean @default(false)
+
+  categories Category[]
+  vendors    Vendor[]
+}
+
+enum BookingMode {
+  INSTANT
+  QUOTE
+  BOTH
+}
+
+// A category without a parent is level 1. A category with one is a service.
+model Category {
+  id                 String      @id @default(uuid()) @db.Uuid
+  vendorTypeId       String      @db.Uuid
+  parentId           String?     @db.Uuid
+  slug               String
+  name               String
+  bookingMode        BookingMode
+  isOpen             Boolean     @default(false)
+  minPriceCents      Int?
+  requiredAttributes String[]
+  sortOrder          Int         @default(0)
+
+  vendorType     VendorType      @relation(fields: [vendorTypeId], references: [id])
+  parent         Category?       @relation("CategoryTree", fields: [parentId], references: [id])
+  children       Category[]      @relation("CategoryTree")
+  packages       Package[]
+  portfolioItems PortfolioItem[]
+
+  @@unique([vendorTypeId, slug])
+  @@index([parentId])
+}
+
+model District {
+  id       String @id @default(uuid()) @db.Uuid
+  code     String @unique
+  name     String
+  province String
+
+  baseVendors Vendor[]
+  servedBy    VendorDistrict[]
+  bookings    Booking[]
+}
+
+// ----------------------------------------------------------------- vendors
+
+enum VendorStatus {
+  DRAFT
+  PENDING_REVIEW
+  APPROVED
+  REJECTED
+  SUSPENDED
+}
+
+model Vendor {
+  id             String       @id @default(uuid()) @db.Uuid
+  userId         String       @unique @db.Uuid
+  vendorTypeId   String       @db.Uuid
+  slug           String       @unique
+  displayName    String
+  bio            String?
+  status         VendorStatus @default(DRAFT)
+  baseDistrictId String       @db.Uuid
+  travelRadiusKm Int          @default(0)
+  languages      String[] // ISO 639-1: si, ta, en
+  teamSize       Int          @default(1)
+  femaleLed      Boolean      @default(false)
+  attributes     Json         @default("{}") // service-specific, such as a drone licence
+  createdAt      DateTime     @default(now()) @db.Timestamptz(3)
+  updatedAt      DateTime     @updatedAt @db.Timestamptz(3)
+
+  user           User                 @relation(fields: [userId], references: [id])
+  vendorType     VendorType           @relation(fields: [vendorTypeId], references: [id])
+  baseDistrict   District             @relation(fields: [baseDistrictId], references: [id])
+  districts      VendorDistrict[]
+  verifications  VendorVerification[]
+  portfolioItems PortfolioItem[]
+  packages       Package[]
+  availability   AvailabilityBlock[]
+  bookings       Booking[]
+  shortlistedBy  ShortlistItem[]
+  subscriptions  Subscription[]
+
+  @@index([vendorTypeId, status])
+}
+
+model VendorDistrict {
+  vendorId   String @db.Uuid
+  districtId String @db.Uuid
+
+  vendor   Vendor   @relation(fields: [vendorId], references: [id], onDelete: Cascade)
+  district District @relation(fields: [districtId], references: [id])
+
+  @@id([vendorId, districtId])
+  @@index([districtId])
+}
+
+enum VerificationDecision {
+  PENDING
+  APPROVED
+  REJECTED
+}
+
+model VendorVerification {
+  id           String               @id @default(uuid()) @db.Uuid
+  vendorId     String               @db.Uuid
+  idFileId     String               @db.Uuid
+  selfieFileId String               @db.Uuid
+  decision     VerificationDecision @default(PENDING)
+  reason       String?
+  reviewedById String?              @db.Uuid
+  submittedAt  DateTime             @default(now()) @db.Timestamptz(3)
+  reviewedAt   DateTime?            @db.Timestamptz(3)
+
+  vendor     Vendor     @relation(fields: [vendorId], references: [id])
+  idFile     StoredFile @relation("IdFile", fields: [idFileId], references: [id])
+  selfieFile StoredFile @relation("SelfieFile", fields: [selfieFileId], references: [id])
+  reviewedBy User?      @relation(fields: [reviewedById], references: [id])
+
+  @@index([decision, submittedAt])
+  @@index([vendorId])
+}
+
+model PortfolioItem {
+  id         String @id @default(uuid()) @db.Uuid
+  vendorId   String @db.Uuid
+  categoryId String @db.Uuid
+  fileId     String @unique @db.Uuid
+  altText    String
+  sortOrder  Int    @default(0)
+
+  vendor   Vendor     @relation(fields: [vendorId], references: [id], onDelete: Cascade)
+  category Category   @relation(fields: [categoryId], references: [id])
+  file     StoredFile @relation(fields: [fileId], references: [id])
+
+  @@index([vendorId, categoryId, sortOrder])
+}
+
+model ShortlistItem {
+  userId    String   @db.Uuid
+  vendorId  String   @db.Uuid
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  vendor Vendor @relation(fields: [vendorId], references: [id], onDelete: Cascade)
+
+  @@id([userId, vendorId])
+}
+
+// ------------------------------------------------------------------ offers
+
+enum PackageStatus {
+  DRAFT
+  PUBLISHED
+  ARCHIVED
+}
+
+model Package {
+  id           String        @id @default(uuid()) @db.Uuid
+  vendorId     String        @db.Uuid
+  categoryId   String        @db.Uuid
+  title        String
+  description  String?
+  priceCents   Int
+  depositCents Int
+  attributes   Json // validated against the category before publishing
+  status       PackageStatus @default(DRAFT)
+  createdAt    DateTime      @default(now()) @db.Timestamptz(3)
+  updatedAt    DateTime      @updatedAt @db.Timestamptz(3)
+
+  vendor   Vendor    @relation(fields: [vendorId], references: [id])
+  category Category  @relation(fields: [categoryId], references: [id])
+  bookings Booking[]
+
+  @@index([vendorId, status])
+  @@index([categoryId, status, priceCents])
+}
+
+// One row per vendor and unavailable day. The unique key is what prevents two
+// confirmed bookings on one date.
+model AvailabilityBlock {
+  id        String   @id @default(uuid()) @db.Uuid
+  vendorId  String   @db.Uuid
+  date      DateTime @db.Date
+  bookingId String?  @unique @db.Uuid // null when the vendor blocked the day
+  note      String?
+
+  vendor  Vendor   @relation(fields: [vendorId], references: [id], onDelete: Cascade)
+  booking Booking? @relation(fields: [bookingId], references: [id])
+
+  @@unique([vendorId, date])
+}
+
+// ---------------------------------------------------------------- bookings
+
+enum BookingStatus {
+  REQUESTED
+  ACCEPTED
+  DECLINED
+  EXPIRED
+  CONFIRMED
+  COMPLETED
+  CANCELLED
+}
+
+model Booking {
+  id                String        @id @default(uuid()) @db.Uuid
+  reference         String        @unique
+  clientId          String        @db.Uuid
+  vendorId          String        @db.Uuid
+  packageId         String        @db.Uuid
+  packageSnapshot   Json // the package as it was when requested
+  status            BookingStatus @default(REQUESTED)
+  eventDate         DateTime      @db.Date
+  districtId        String        @db.Uuid
+  venue             String
+  clientNote        String?
+  totalCents        Int
+  depositCents      Int
+  commissionRateBps Int           @default(0)
+  commissionCents   Int           @default(0)
+  expiresAt         DateTime      @db.Timestamptz(3)
+  createdAt         DateTime      @default(now()) @db.Timestamptz(3)
+  updatedAt         DateTime      @updatedAt @db.Timestamptz(3)
+
+  client            User               @relation(fields: [clientId], references: [id])
+  vendor            Vendor             @relation(fields: [vendorId], references: [id])
+  package           Package            @relation(fields: [packageId], references: [id])
+  district          District           @relation(fields: [districtId], references: [id])
+  events            BookingEvent[]
+  deposits          DepositRecord[]
+  messages          Message[]
+  review            Review?
+  disputes          Dispute[]
+  availabilityBlock AvailabilityBlock?
+
+  @@index([clientId, createdAt])
+  @@index([vendorId, status, eventDate])
+  @@index([status, expiresAt])
+}
+
+model BookingEvent {
+  id         String         @id @default(uuid()) @db.Uuid
+  bookingId  String         @db.Uuid
+  fromStatus BookingStatus?
+  toStatus   BookingStatus
+  actorId    String?        @db.Uuid // null when the system acted
+  note       String?
+  createdAt  DateTime       @default(now()) @db.Timestamptz(3)
+
+  booking Booking @relation(fields: [bookingId], references: [id])
+  actor   User?   @relation(fields: [actorId], references: [id])
+
+  @@index([bookingId, createdAt])
+}
+
+enum DepositStatus {
+  SUBMITTED
+  CONFIRMED
+  REJECTED
+}
+
+// The platform records the deposit. It does not hold it.
+model DepositRecord {
+  id          String        @id @default(uuid()) @db.Uuid
+  bookingId   String        @db.Uuid
+  amountCents Int
+  paidOn      DateTime      @db.Date
+  slipFileId  String        @unique @db.Uuid
+  status      DepositStatus @default(SUBMITTED)
+  submittedAt DateTime      @default(now()) @db.Timestamptz(3)
+  decidedAt   DateTime?     @db.Timestamptz(3)
+
+  booking  Booking    @relation(fields: [bookingId], references: [id])
+  slipFile StoredFile @relation(fields: [slipFileId], references: [id])
+
+  @@index([bookingId])
+}
+
+model Message {
+  id        String    @id @default(uuid()) @db.Uuid
+  bookingId String    @db.Uuid
+  senderId  String    @db.Uuid
+  body      String // masked when read, until the booking is confirmed
+  createdAt DateTime  @default(now()) @db.Timestamptz(3)
+  readAt    DateTime? @db.Timestamptz(3)
+
+  booking Booking @relation(fields: [bookingId], references: [id])
+  sender  User    @relation(fields: [senderId], references: [id])
+
+  @@index([bookingId, createdAt])
+}
+
+model Review {
+  id        String   @id @default(uuid()) @db.Uuid
+  bookingId String   @unique @db.Uuid
+  rating    Int
+  comment   String?
+  isHidden  Boolean  @default(false)
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+
+  booking Booking @relation(fields: [bookingId], references: [id])
+}
+
+enum DisputeStatus {
+  OPEN
+  RESOLVED
+}
+
+model Dispute {
+  id         String        @id @default(uuid()) @db.Uuid
+  bookingId  String        @db.Uuid
+  openedById String        @db.Uuid
+  reason     String
+  status     DisputeStatus @default(OPEN)
+  notes      String?
+  resolution String?
+  createdAt  DateTime      @default(now()) @db.Timestamptz(3)
+  resolvedAt DateTime?     @db.Timestamptz(3)
+
+  booking  Booking @relation(fields: [bookingId], references: [id])
+  openedBy User    @relation(fields: [openedById], references: [id])
+
+  @@index([status, createdAt])
+  @@index([bookingId])
+}
+
+// -------------------------------------------------------- billing, dormant
+
+model Plan {
+  id                String  @id @default(uuid()) @db.Uuid
+  code              String  @unique
+  name              String
+  monthlyPriceCents Int     @default(0)
+  isActive          Boolean @default(true)
+
+  subscriptions   Subscription[]
+  commissionRules CommissionRule[]
+}
+
+enum SubscriptionStatus {
+  ACTIVE
+  ENDED
+}
+
+model Subscription {
+  id        String             @id @default(uuid()) @db.Uuid
+  vendorId  String             @db.Uuid
+  planId    String             @db.Uuid
+  status    SubscriptionStatus @default(ACTIVE)
+  startedAt DateTime           @default(now()) @db.Timestamptz(3)
+  endedAt   DateTime?          @db.Timestamptz(3)
+
+  vendor Vendor @relation(fields: [vendorId], references: [id])
+  plan   Plan   @relation(fields: [planId], references: [id])
+
+  @@index([vendorId])
+}
+
+model CommissionRule {
+  id            String   @id @default(uuid()) @db.Uuid
+  planId        String   @db.Uuid
+  rateBps       Int
+  effectiveFrom DateTime @db.Timestamptz(3)
+
+  plan Plan @relation(fields: [planId], references: [id])
+
+  @@unique([planId, effectiveFrom])
+}
+
+// ---------------------------------------------------------------- platform
+
+enum FileVisibility {
+  PUBLIC
+  PRIVATE
+}
+
+enum FileKind {
+  PORTFOLIO
+  ID_DOCUMENT
+  SELFIE
+  DEPOSIT_SLIP
+}
+
+model StoredFile {
+  id          String         @id @default(uuid()) @db.Uuid
+  ownerId     String         @db.Uuid
+  kind        FileKind
+  visibility  FileVisibility
+  objectKey   String         @unique
+  contentType String
+  sizeBytes   Int
+  createdAt   DateTime       @default(now()) @db.Timestamptz(3)
+
+  owner               User                 @relation(fields: [ownerId], references: [id])
+  portfolioItem       PortfolioItem?
+  depositRecord       DepositRecord?
+  idVerifications     VendorVerification[] @relation("IdFile")
+  selfieVerifications VendorVerification[] @relation("SelfieFile")
+}
+
+model FeatureFlag {
+  key         String   @id
+  enabled     Boolean  @default(false)
+  description String
+  updatedAt   DateTime @updatedAt @db.Timestamptz(3)
+}
+
+model AuditLog {
+  id         String   @id @default(uuid()) @db.Uuid
+  actorId    String   @db.Uuid
+  action     String
+  entityType String
+  entityId   String
+  details    Json?
+  createdAt  DateTime @default(now()) @db.Timestamptz(3)
+
+  actor User @relation(fields: [actorId], references: [id])
+
+  @@index([entityType, entityId])
+  @@index([actorId, createdAt])
+}
