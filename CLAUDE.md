@@ -12,8 +12,8 @@ PostgreSQL, Next.js 16, React and Vite, Zod 4, Tailwind 4, Vitest.
 
 | Task | Command |
 | --- | --- |
-| Start PostgreSQL | `pnpm db:up` |
-| Apply migrations, seed | `pnpm db:migrate`, `pnpm db:seed` |
+| Start PostgreSQL and file storage | `pnpm db:up` |
+| Apply migrations, seed, create buckets | `pnpm db:migrate`, `pnpm db:seed`, `pnpm storage:setup` |
 | Run everything | `pnpm dev` |
 | Check before a pull request | `pnpm format:check && pnpm build && pnpm lint && pnpm typecheck && pnpm test` |
 
