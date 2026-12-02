@@ -1,0 +1,33 @@
+# dependencies
+node_modules/
+.pnpm-store/
+
+# build output
+dist/
+.next/
+.turbo/
+coverage/
+*.tsbuildinfo
+next-env.d.ts
+
+# generated code
+apps/api/src/generated/
+
+# environment
+.env
+.env.*
+!.env.example
+
+# logs and test output
+*.log
+playwright-report/
+test-results/
+
+# editor and system files
+.DS_Store
+.idea/
+.vscode/*
+!.vscode/extensions.json
+
+# local agent settings
+.claude/settings.local.json
