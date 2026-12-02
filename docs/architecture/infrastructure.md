@@ -6,7 +6,7 @@
 | --- | --- | --- | --- |
 | Branch | any | `dev` | `main` |
 | Database | Docker PostgreSQL | Managed PostgreSQL | Managed PostgreSQL, daily backups |
-| Files | Local S3-compatible service, from week 2 | S3-compatible | S3-compatible behind a CDN |
+| Files | Docker, VersityGW, S3-compatible | S3-compatible | S3-compatible behind a CDN |
 | Deploy | none | Every merge to `dev` | Release merge to `main` |
 
 Hosting providers are not chosen yet. The applications need a Node host for `api`
@@ -29,6 +29,11 @@ SameSite=Strict.
 Configuration comes from environment variables and is validated at startup. A
 missing or malformed value stops the application. Each application has an
 `.env.example`. Secrets are never committed.
+
+## Files
+
+Any S3-compatible service works. `pnpm storage:setup` creates the public and
+private buckets and lets anyone read the public one. It is safe to run again.
 
 ## Continuous integration
 
