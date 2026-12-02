@@ -1,0 +1,15 @@
+{
+  "$schema": "https://turborepo.com/schema.json",
+  "ui": "stream",
+  "tasks": {
+    "build": {
+      "dependsOn": ["^build"],
+      "outputs": ["dist/**", ".next/**", "!.next/cache/**", "!.next/dev/**"],
+      "env": ["API_URL", "NEXTAUTH_URL", "VITE_API_URL"],
+      "passThroughEnv": ["NEXTAUTH_SECRET", "DATABASE_URL"]
+    },
+    "dev": { "dependsOn": ["^build"], "cache": false, "persistent": true },
+    "typecheck": { "dependsOn": ["^build"] },
+    "test": { "dependsOn": ["^build"], "cache": false, "passThroughEnv": ["TEST_DATABASE_URL"] }
+  }
+}
