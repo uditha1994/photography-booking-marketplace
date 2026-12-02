@@ -1,8 +1,9 @@
-import { Inject, Injectable, UnauthorizedException } from '@nestjs/common';
+import { ConflictException, Inject, Injectable, UnauthorizedException } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
-import type { LoginInput, LoginResponse, SessionUser } from '@pbm/shared';
+import type { LoginInput, LoginResponse, RegisterVendorInput, SessionUser } from '@pbm/shared';
 import { z } from 'zod';
 import { ENV, type Env } from '../config/env.js';
+import { Prisma, type User } from '../generated/prisma/client.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { hashPassword, verifyPassword } from './password.js';
 
@@ -44,6 +45,28 @@ export class AuthService {
       });
     }
 
+    return this.issueToken(user, audience);
+  }
+
+  async registerVendor({ password, ...details }: RegisterVendorInput): Promise<LoginResponse> {
+    const passwordHash = await hashPassword(password);
+    try {
+      const user = await this.prisma.user.create({
+        data: { ...details, passwordHash, role: 'VENDOR' },
+      });
+      return await this.issueToken(user, 'web');
+    } catch (error) {
+      if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002') {
+        throw new ConflictException({
+          code: 'EMAIL_TAKEN',
+          message: 'An account with this email already exists',
+        });
+      }
+      throw error;
+    }
+  }
+
+  private async issueToken(user: User, audience: Audience): Promise<LoginResponse> {
     const lifetime = TOKEN_LIFETIME_SECONDS[audience];
     const accessToken = await this.jwt.signAsync(
       { sub: user.id, ver: user.tokenVersion },

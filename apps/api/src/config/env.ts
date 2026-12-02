@@ -7,6 +7,13 @@ const Env = z.object({
   JWT_SECRET: z.string().min(32, 'JWT_SECRET must be at least 32 characters'),
   WEB_ORIGIN: z.url(),
   ADMIN_ORIGIN: z.url(),
+  S3_ENDPOINT: z.url(),
+  S3_REGION: z.string().min(1),
+  S3_ACCESS_KEY_ID: z.string().min(1),
+  S3_SECRET_ACCESS_KEY: z.string().min(1),
+  S3_PUBLIC_BUCKET: z.string().min(1),
+  S3_PRIVATE_BUCKET: z.string().min(1),
+  PUBLIC_FILES_URL: z.url(),
 });
 export type Env = z.infer<typeof Env>;
 
