@@ -23,6 +23,11 @@ export function isAttributeSetKey(key: string): key is AttributeSetKey {
   return Object.hasOwn(attributeSets, key);
 }
 
+/** What a vendor states about themselves, by the same sets. */
+export const vendorAttributeSets = {
+  photography: z.strictObject({ droneLicensed: z.boolean() }),
+} as const satisfies Record<AttributeSetKey, z.ZodType>;
+
 /**
  * Builds the validator for one category. Unknown keys are rejected, and a
  * required key that the set does not define is a configuration error.
