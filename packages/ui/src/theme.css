@@ -1,0 +1,41 @@
+@import '@fontsource-variable/gemunu-libre';
+@import '@fontsource-variable/noto-sans';
+@import '@fontsource-variable/noto-sans-sinhala';
+
+/* Gemunu Libre carries Sinhala and Latin. Noto Sans sets Latin text and Noto Sans
+   Sinhala takes over for Sinhala, so the type holds when the interface is translated. */
+@theme {
+  --font-display: 'Gemunu Libre Variable', 'Noto Sans Sinhala Variable', sans-serif;
+  --font-sans: 'Noto Sans Variable', 'Noto Sans Sinhala Variable', system-ui, sans-serif;
+
+  --color-ink: #12343b;
+  --color-ink-soft: #476067;
+  --color-paper: #ffffff;
+  --color-mist: #e6eff0;
+  --color-line: #b9cbce;
+  --color-marigold: #f5b81f;
+  --color-alert: #a3192e;
+}
+
+@layer base {
+  body {
+    background: var(--color-paper);
+    color: var(--color-ink);
+    font-family: var(--font-sans);
+    line-height: 1.6;
+  }
+
+  h1,
+  h2,
+  h3 {
+    font-family: var(--font-display);
+    line-height: 1.1;
+    text-wrap: balance;
+  }
+
+  :focus-visible {
+    outline: 3px solid var(--color-marigold);
+    outline-offset: 2px;
+    box-shadow: 0 0 0 2px var(--color-ink);
+  }
+}
