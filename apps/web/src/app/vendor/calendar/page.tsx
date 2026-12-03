@@ -69,9 +69,9 @@ export default async function CalendarPage({
         />
         <dl className="flex flex-wrap gap-x-6 gap-y-2 text-sm">
           {[
-            ['chaya-day', 'Free'],
-            ['chaya-day chaya-day-pressed', 'Blocked by you'],
-            ['chaya-day chaya-day-booked', 'Booked'],
+            ['ui-day', 'Free'],
+            ['ui-day ui-day-pressed', 'Blocked by you'],
+            ['ui-day ui-day-booked', 'Booked'],
           ].map(([className, label]) => (
             <div key={label} className="flex items-center gap-2">
               <dt>

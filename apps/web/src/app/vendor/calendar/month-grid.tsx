@@ -68,7 +68,7 @@ export function MonthGrid({
             <li key={date} style={index === 0 ? { gridColumnStart: lead + 1 } : undefined}>
               {reason === 'BOOKED' ? (
                 <span
-                  className="chaya-day chaya-day-booked"
+                  className="ui-day ui-day-booked"
                   aria-label={`${label}, booked`}
                   title="Booked"
                 >
@@ -77,7 +77,7 @@ export function MonthGrid({
               ) : (
                 <button
                   type="button"
-                  className="chaya-day"
+                  className="ui-day"
                   aria-pressed={reason === 'BLOCKED'}
                   aria-label={`${label}, ${reason === 'BLOCKED' ? 'blocked' : 'free'}`}
                   aria-current={date === today ? 'date' : undefined}

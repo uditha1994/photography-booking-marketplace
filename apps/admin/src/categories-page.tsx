@@ -87,7 +87,7 @@ function CategoryRow({ row, main = false }: { row: Row; main?: boolean }) {
             checked={row.isOpen}
             disabled={mutation.isPending}
             onChange={(event) => mutation.mutate({ isOpen: event.target.checked })}
-            className="chaya-switch"
+            className="ui-switch"
           />
           {row.isOpen ? 'Open' : 'Closed'}
         </label>

@@ -2,7 +2,7 @@
 @import '@fontsource-variable/noto-sans';
 @import '@fontsource-variable/noto-sans-sinhala';
 
-/* Chaya: Ceylon gem palette. Read docs/design/README.md before changing a token. */
+/* Shotbook: Ceylon gem palette. Read docs/design/README.md before changing a token. */
 @theme {
   --font-display: 'Gemunu Libre Variable', 'Noto Sans Sinhala Variable', sans-serif;
   --font-sans: 'Noto Sans Variable', 'Noto Sans Sinhala Variable', system-ui, sans-serif;
@@ -104,14 +104,14 @@
 @utility reveal {
   @media (prefers-reduced-motion: no-preference) {
     @supports ((animation-timeline: view()) and (animation-range: entry)) {
-      animation: chaya-reveal linear both;
+      animation: ui-reveal linear both;
       animation-timeline: view();
       animation-range: entry 0% entry 60%;
     }
   }
 }
 
-@keyframes chaya-reveal {
+@keyframes ui-reveal {
   from {
     opacity: 0;
     translate: 0 2.5rem;
@@ -120,7 +120,7 @@
 }
 
 /* Pointer-following tilt, set by the Tilt component through --rx, --ry, --gx and --gy. */
-.chaya-tilt {
+.ui-tilt {
   position: relative;
   transform-style: preserve-3d;
 
@@ -156,18 +156,18 @@
 }
 
 /* Prints stacked in depth. The front print holds content; the others are paper behind it. */
-.chaya-prints {
+.ui-prints {
   position: relative;
   perspective: 1400px;
   isolation: isolate;
 }
 
-.chaya-print {
+.ui-print {
   border-radius: var(--radius-hero);
   box-shadow: var(--shadow-print);
 }
 
-.chaya-print-back {
+.ui-print-back {
   position: absolute;
   inset: 0;
   z-index: -1;
@@ -193,12 +193,12 @@
   }
 
   @media (prefers-reduced-motion: no-preference) {
-    animation: chaya-fan 1100ms var(--ease-out-soft) 200ms backwards;
+    animation: ui-fan 1100ms var(--ease-out-soft) 200ms backwards;
   }
 }
 
 /* Prints arrive stacked straight, then fan out. */
-@keyframes chaya-fan {
+@keyframes ui-fan {
   from {
     rotate: 0deg;
     translate: 0 0;
@@ -206,13 +206,13 @@
 }
 
 /* The front print develops like a photograph: from soft and grey to sharp. */
-.chaya-develop {
+.ui-develop {
   @media (prefers-reduced-motion: no-preference) {
-    animation: chaya-develop 1200ms var(--ease-out-soft) backwards;
+    animation: ui-develop 1200ms var(--ease-out-soft) backwards;
   }
 }
 
-@keyframes chaya-develop {
+@keyframes ui-develop {
   from {
     opacity: 0;
     filter: blur(10px) grayscale(1);
@@ -221,7 +221,7 @@
 }
 
 /* The aperture mark turns a little when its link is hovered. */
-.chaya-aperture {
+.ui-aperture {
   @media (prefers-reduced-motion: no-preference) {
     transition: rotate 600ms var(--ease-out-soft);
 
@@ -232,7 +232,7 @@
 }
 
 /* A calendar day as a key: raised when free, pressed in when blocked, sapphire when booked. */
-.chaya-day {
+.ui-day {
   display: grid;
   place-items: center;
   width: 100%;
@@ -267,8 +267,8 @@
   }
 }
 
-.chaya-day[aria-pressed='true'],
-.chaya-day-pressed {
+.ui-day[aria-pressed='true'],
+.ui-day-pressed {
   translate: 0 2px;
   background: var(--color-lotus);
   border-color: var(--color-padparadscha);
@@ -276,7 +276,7 @@
   text-decoration: line-through;
 }
 
-.chaya-day-booked {
+.ui-day-booked {
   background: var(--color-sapphire);
   border-color: var(--color-sapphire-deep);
   color: var(--color-paper);
@@ -286,7 +286,7 @@
 }
 
 /* An on and off switch drawn on a checkbox, so it keeps native keyboard and form behaviour. */
-.chaya-switch {
+.ui-switch {
   appearance: none;
   position: relative;
   flex: none;

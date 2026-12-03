@@ -4,7 +4,7 @@ import { cn } from './cn';
 export function ApertureMark({ className }: { className?: string }) {
   const blades = Array.from({ length: 6 }, (_, index) => index * 60);
   return (
-    <svg viewBox="-50 -50 100 100" aria-hidden="true" className={cn('chaya-aperture', className)}>
+    <svg viewBox="-50 -50 100 100" aria-hidden="true" className={cn('ui-aperture', className)}>
       <circle r="48" fill="currentColor" opacity="0.12" />
       {blades.map((angle, index) => (
         <path

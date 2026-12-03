@@ -38,7 +38,7 @@ export function Tilt({ className, children, ...props }: ComponentProps<'div'>) {
       ref={ref}
       onPointerMove={move}
       onPointerLeave={leave}
-      className={cn('chaya-tilt', className)}
+      className={cn('ui-tilt', className)}
       {...props}
     >
       {children}

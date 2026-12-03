@@ -1,8 +1,9 @@
-# Chaya design system
+# Shotbook design system
 
-**Chaya** comes from ඡායාරූප, the Sinhala word for a photograph. It is short, easy to
-say in Sinhala, Tamil and English, and carries the subject in its root. The name lives
-in one place, `packages/shared/src/brand.ts`, so it can change without touching a page.
+**Shotbook** says what the product does: book the shot. It is short, reads the same in
+any market and works as a verb ("Shotbook a photographer"). The name lives in one
+place, `packages/shared/src/brand.ts`, and CSS classes use the neutral `ui-` prefix,
+so a rename never touches a page.
 
 The idea behind every screen: **a booking you can hold**. Packages, dates and
 decisions appear as physical objects (prints, tickets, slides) that have depth,
@@ -77,8 +78,8 @@ In `packages/ui`, used by both applications.
 | `PrintStack` | Layered prints in 3D, for heroes and empty states |
 | `StatusPill` | Booking, application and package states |
 | `Steps` | A numbered sequence with done and current states |
-| `.chaya-day` | A calendar day drawn as a key: raised when free, pressed in when blocked, sapphire when booked |
-| `.chaya-switch` | An on and off switch drawn on a real checkbox |
+| `.ui-day` | A calendar day drawn as a key: raised when free, pressed in when blocked, sapphire when booked |
+| `.ui-switch` | An on and off switch drawn on a real checkbox |
 
 In `apps/web`, `PackageTicket` shows a package the way a client reads it. The
 package builder renders it in a `PrintStack` beside the form and updates it as
@@ -94,7 +95,7 @@ the vendor types.
 | Booking request | Steps from package to date to deposit, the chosen date lifting off the calendar |
 | Booking detail | A receipt that stays the same as the package snapshot |
 | Reviews | Quotes printed on the back of the booking ticket |
-| Vendor calendar | Built in week 3 with `.chaya-day` |
+| Vendor calendar | Built in week 3 with `.ui-day` |
 | Admin console | Same tokens on a night sidebar, denser spacing, no 3D beyond hover lift |
 | Sinhala and Tamil | Same type families, line height raised for Sinhala |
 
