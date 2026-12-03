@@ -20,7 +20,7 @@ src/
     (public)/        home, category and district pages, vendor profile, package
     (auth)/sign-in/
     account/         client dashboard
-    vendor/          vendor dashboard
+    vendor/          studio: application, packages with live ticket preview, calendar
     api/auth/        Auth.js route
   lib/               API client, session helpers
   components/        components used only by this application
@@ -47,13 +47,16 @@ src/
 ## apps/admin
 
 React, Vite, React Router and TanStack Query. It talks to the API directly from
-the browser with an HttpOnly cookie, so no token is readable by script.
+the browser with an HttpOnly cookie, so no token is readable by script. Sections:
+vendor applications, categories (open or closed, minimum prices) and feature
+flags.
 
 ## packages/ui
 
 Small components in the shadcn/ui style, written with Tailwind and used by both
 applications. A component moves here when both applications need it, not before.
-Colours and type are tokens in `packages/ui/src/theme.css`.
+Colours, type, depth and motion are tokens in `packages/ui/src/theme.css`. See
+[the design system](../design/README.md) before adding a screen.
 
 ## Rules
 
