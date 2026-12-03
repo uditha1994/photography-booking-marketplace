@@ -1,4 +1,5 @@
-import { Button } from '@pbm/ui';
+import { BRAND } from '@pbm/shared';
+import { Button, Logo } from '@pbm/ui';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { NavLink, Outlet } from 'react-router';
 import { fetchMe, signOut } from './api';
@@ -6,6 +7,7 @@ import { SignInPage } from './sign-in-page';
 
 const sections = [
   { to: '/', label: 'Vendor applications' },
+  { to: '/categories', label: 'Categories' },
   { to: '/feature-flags', label: 'Feature flags' },
 ];
 
@@ -33,34 +35,47 @@ export function Shell() {
   if (!me.data) return <SignInPage />;
 
   return (
-    <>
-      <header className="border-b border-line">
-        <div className="mx-auto flex max-w-5xl items-center justify-between gap-4 px-4 py-3">
-          <span className="font-display text-2xl font-bold">Admin console</span>
-          <div className="flex items-center gap-4">
-            <span>{me.data.name}</span>
-            <Button variant="quiet" disabled={leave.isPending} onClick={() => leave.mutate()}>
-              Sign out
-            </Button>
-          </div>
+    <div className="min-h-dvh lg:grid lg:grid-cols-[16rem_1fr]">
+      <aside className="on-night night-glow flex flex-col gap-6 p-4 lg:sticky lg:top-0 lg:h-dvh lg:p-6">
+        <div className="flex flex-wrap items-center justify-between gap-3 lg:block">
+          <p className="flex items-baseline gap-2">
+            <Logo name={BRAND.name} />
+            <span className="text-paper/70">Admin</span>
+          </p>
         </div>
-      </header>
-      <nav aria-label="Sections" className="border-b border-line">
-        <div className="mx-auto flex max-w-5xl gap-6 px-4">
-          {sections.map(({ to, label }) => (
-            <NavLink
-              key={to}
-              to={to}
-              className="border-b-4 border-transparent py-3 aria-[current=page]:border-marigold aria-[current=page]:font-semibold"
-            >
-              {label}
-            </NavLink>
-          ))}
+        <nav aria-label="Sections">
+          <ul className="flex flex-wrap gap-1 lg:flex-col">
+            {sections.map(({ to, label }) => (
+              <li key={to}>
+                <NavLink
+                  to={to}
+                  end={to === '/'}
+                  className="block rounded-control px-3 py-2 text-paper/80 no-underline hover:bg-white/10 hover:text-paper aria-[current=page]:bg-paper aria-[current=page]:font-semibold aria-[current=page]:text-night"
+                >
+                  {label}
+                </NavLink>
+              </li>
+            ))}
+          </ul>
+        </nav>
+        <div className="mt-auto hidden space-y-3 lg:block">
+          <p className="text-paper/80">{me.data.name}</p>
+          <Button variant="light" disabled={leave.isPending} onClick={() => leave.mutate()}>
+            Sign out
+          </Button>
         </div>
-      </nav>
-      <main className="mx-auto max-w-5xl px-4 py-8">
-        <Outlet />
-      </main>
-    </>
+      </aside>
+      <div>
+        <div className="flex items-center justify-end gap-4 border-b border-line px-4 py-2 lg:hidden">
+          <span>{me.data.name}</span>
+          <Button variant="quiet" disabled={leave.isPending} onClick={() => leave.mutate()}>
+            Sign out
+          </Button>
+        </div>
+        <main className="mx-auto max-w-5xl px-4 py-8 sm:px-8 lg:py-12">
+          <Outlet />
+        </main>
+      </div>
+    </div>
   );
 }

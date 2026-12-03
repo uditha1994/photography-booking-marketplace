@@ -1,5 +1,5 @@
-import { LoginInput } from '@pbm/shared';
-import { Button, SignInFields } from '@pbm/ui';
+import { BRAND, LoginInput } from '@pbm/shared';
+import { ApertureMark, Button, SignInFields } from '@pbm/ui';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import type { FormEvent } from 'react';
 import { signIn } from './api';
@@ -18,17 +18,26 @@ export function SignInPage() {
   }
 
   return (
-    <main className="mx-auto max-w-sm space-y-6 px-4 py-12">
-      <h1 className="text-4xl font-bold">Admin sign in</h1>
-      <form method="post" onSubmit={submit} className="space-y-4">
-        <SignInFields />
-        <p role="alert" className="text-alert empty:hidden">
-          {mutation.error?.message}
-        </p>
-        <Button type="submit" className="w-full" disabled={mutation.isPending}>
-          {mutation.isPending ? 'Signing in' : 'Sign in'}
-        </Button>
-      </form>
-    </main>
+    <div className="on-night night-glow grid min-h-dvh place-items-center px-4 py-12">
+      <main className="w-full max-w-sm space-y-6">
+        <div className="space-y-3 text-center">
+          <ApertureMark className="mx-auto size-16" />
+          <h1 className="text-5xl">{BRAND.name} admin</h1>
+        </div>
+        <form
+          method="post"
+          onSubmit={submit}
+          className="panel space-y-4 p-6 text-ink [--focus:var(--color-sapphire)]"
+        >
+          <SignInFields />
+          <p role="alert" className="text-alert empty:hidden">
+            {mutation.error?.message}
+          </p>
+          <Button type="submit" className="w-full" disabled={mutation.isPending}>
+            {mutation.isPending ? 'Signing in' : 'Sign in'}
+          </Button>
+        </form>
+      </main>
+    </div>
   );
 }

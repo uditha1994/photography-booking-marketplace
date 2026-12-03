@@ -1,5 +1,7 @@
 import {
+  AdminCategoryList,
   ApiError,
+  type CategoryUpdate,
   type ApplicationDecision,
   ApplicationDetail,
   ApplicationList,
@@ -93,4 +95,16 @@ export function decideApplication(vendorId: string, decision: ApplicationDecisio
 /** Works only with the admin cookie, which the browser sends to the API by itself. */
 export function documentUrl(fileId: string): string {
   return apiUrl(`/v1/admin/documents/${encodeURIComponent(fileId)}`);
+}
+
+export function fetchCategories() {
+  return read(AdminCategoryList, '/v1/admin/categories');
+}
+
+export function updateCategory(id: string, update: CategoryUpdate) {
+  return read(AdminCategoryList, `/v1/admin/categories/${encodeURIComponent(id)}`, {
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(update),
+  });
 }

@@ -4,6 +4,7 @@ import { createRoot } from 'react-dom/client';
 import { createBrowserRouter, RouterProvider } from 'react-router';
 import { ApplicationPage } from './application-page';
 import { ApplicationsPage } from './applications-page';
+import { CategoriesPage } from './categories-page';
 import { FeatureFlagsPage } from './feature-flags-page';
 import './index.css';
 import { Shell } from './shell';
@@ -17,6 +18,7 @@ const router = createBrowserRouter([
     children: [
       { index: true, element: <ApplicationsPage /> },
       { path: 'applications/:vendorId', element: <ApplicationPage /> },
+      { path: 'categories', element: <CategoriesPage /> },
       { path: 'feature-flags', element: <FeatureFlagsPage /> },
     ],
   },
