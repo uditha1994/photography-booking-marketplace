@@ -33,16 +33,20 @@ src/
 - `account` and `vendor` layouts check the role on the server. The API checks it
   again on every request, and that second check is the one that counts.
 
-### Public routes, planned
+### Public routes
 
 | Route | Purpose | Week |
 | --- | --- | --- |
-| `/` | Home with category entry points | 1 |
-| `/[category]` | Category page | 4 |
-| `/[category]/[district]` | Category in a district | 4 |
-| `/photographers/[slug]` | Vendor profile | 4 |
+| `/` | Home with the find form and category entry points | 1, 4 |
+| `/find` | Turns the find form into a category and district address | 4 |
+| `/[category]` | Category page with filters | 4 |
+| `/[category]/[district]` | Category in a district, the address search engines index | 4 |
+| `/photographers/[slug]` | Vendor profile, date check, packages, portfolio | 4 |
 | `/photographers/[slug]/packages/[id]` | Package with the full inclusion list | 4 |
 | `/how-it-works`, `/terms`, `/refunds` | Information pages | 7 |
+
+Filters and the date check are plain GET forms, so search works without
+JavaScript and every result has an address that can be shared.
 
 ## apps/admin
 

@@ -10,7 +10,7 @@ PostgreSQL.
 | `identity` | Users, passwords, tokens, roles | Week 1 |
 | `catalog` | Vendor types, categories, districts | Week 1 |
 | `admin` | Feature flags, admin-only reads across modules | Week 1, grows |
-| `vendors` | Vendor profile, verification, portfolio, shortlist | Week 2 |
+| `vendors` | Vendor profile, verification, portfolio, shortlist, public marketplace reads | Week 2, 4 |
 | `packages` | Packages and attribute validation | Week 3 |
 | `availability` | Blocked dates | Week 3 |
 | `bookings` | Booking, status history, deposit record, disputes | Week 5 |
@@ -89,6 +89,33 @@ and celebration. Only an approved vendor can write packages or block days.
 - Dates are calendar days in Sri Lanka (`Asia/Colombo`). A day with a confirmed
   booking cannot be freed; the unique key on vendor and date keeps two bookings
   off one day.
+
+## Public marketplace
+
+Open to signed-out visitors under `/v1/marketplace`. Responses never carry an email
+address or phone number.
+
+| Endpoint | Does |
+| --- | --- |
+| `GET /categories/:slug/vendors` | Approved vendors with a published package in the category. Filters: `district` (base or served), `date` (not blocked or booked), `service`, `language`, `femaleLed`, `drone`. Sort: `relevance` by default, `price-low`, `price-high`. Twelve a page |
+| `GET /vendors/:slug` | Profile, portfolio and published packages |
+| `GET /vendors/:slug/packages/:id` | One published package |
+| `GET /vendors/:slug/dates/:date` | Whether the vendor is free that day |
+
+A listing card carries a `PackageSpread`: one package by name and price, or the
+range across several. Never a lone lowest price. `spreadPackages` in
+`packages/shared` is the one place that rule is written.
+
+Relevance counts the vendor's packages in the category, then how recently they
+changed. Reviews and completed bookings join it in week 7. Filtering and sorting
+happen in one query and in memory, which is fine for hundreds of vendors; the
+proposal's search engine waits until a measurement says otherwise.
+
+These reads join the vendor, package and availability tables. They only read, so
+the rule that a module writes only its own tables still holds.
+
+Signed-in clients keep a shortlist: `GET /v1/shortlist`, `PUT` and `DELETE
+/v1/shortlist/:slug`.
 
 ## Vendor application
 

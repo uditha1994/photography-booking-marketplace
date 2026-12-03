@@ -89,8 +89,8 @@ the vendor types.
 
 | Screen | Treatment |
 | --- | --- |
-| Category and district pages | Vendor cards as lifted prints; package range as a slide-rule bar, never a single price |
-| Vendor profile | Portfolio as a contact sheet; packages as tickets that turn over to show every inclusion |
+| Category and district pages | Built in week 4: cards as lifted prints that tilt, a named package or a range, never a single lowest price |
+| Vendor profile | Built in week 4: night header, packages as tickets, portfolio as a contact sheet. Tickets that turn over come later |
 | Package comparison | Two tickets side by side in 3D, inclusions aligned row by row |
 | Booking request | Steps from package to date to deposit, the chosen date lifting off the calendar |
 | Booking detail | A receipt that stays the same as the package snapshot |
