@@ -37,9 +37,12 @@ Three layers, each on the server.
 
 - Portfolio images go to a public bucket. ID documents, selfies and deposit slips
   go to a private bucket with no public access.
-- Private files are read through short-lived signed URLs issued after an
-  authorisation check, and reading an ID document writes an audit entry.
-- Type and size are checked on the server. Object keys are random.
+- The API streams an ID document or selfie to a signed-in admin. There is no link
+  that works without the session, and each read writes an audit entry. Only
+  documents that belong to a submitted application can be opened.
+- The type is read from the file's bytes and the size is limited to 10 MB, on the
+  server. Object keys are random.
+- A replaced document that no review refers to is deleted.
 
 ## Contact masking
 
@@ -51,8 +54,15 @@ the response is built, never in the interface alone.
 
 Admin actions write an `AuditLog` row: who, what, on which record, when.
 
+## Vendor sign-up
+
+`POST /v1/auth/register/vendor` creates a VENDOR account and nothing else: the
+role is not an input. It says when an email is taken, which sign-in does not.
+Email addresses are not verified until notifications arrive in week 6.
+
 ## Before launch
 
-Rate limits on sign-in and uploads, an authorisation check of every route and
+Rate limits on sign-in, sign-up and uploads, removal of location data from
+portfolio photos, an authorisation check of every route and
 file, a dependency audit and a restore test. These belong to week 8, and launch
 depends on them.

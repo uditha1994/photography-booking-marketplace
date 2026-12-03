@@ -1,16 +1,9 @@
-import { Controller, type INestApplication, Post } from '@nestjs/common';
+import { Controller, Post } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
-import { Test } from '@nestjs/testing';
 import { attributeSets, buildAttributesSchema } from '@pbm/shared';
-import request from 'supertest';
-import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
-import { seedDemoAccounts, seedReferenceData } from '../prisma/seed-data.js';
-import { AppModule } from '../src/app.module.js';
-import { setupApp } from '../src/app.setup.js';
-import { PrismaService } from '../src/prisma/prisma.service.js';
-
-const PASSWORD = 'integration-test-password';
-const ADMIN_ORIGIN = 'http://localhost:5173';
+import { afterAll, beforeEach, describe, expect, it } from 'vitest';
+import { seedReferenceData } from '../prisma/seed-data.js';
+import { ADMIN_ORIGIN, startTestApp } from './helpers.js';
 
 // Stands in for the first admin write, so the origin rule is proved before one exists.
 @Controller('probe')
@@ -21,24 +14,7 @@ class ProbeController {
   }
 }
 
-let app: INestApplication;
-let prisma: PrismaService;
-
-beforeAll(async () => {
-  const module = await Test.createTestingModule({
-    imports: [AppModule],
-    controllers: [ProbeController],
-  }).compile();
-  app = module.createNestApplication();
-  setupApp(app);
-  await app.init();
-  prisma = app.get(PrismaService);
-  await prisma.subscription.deleteMany();
-  await prisma.vendor.deleteMany();
-  await prisma.user.deleteMany();
-  await seedReferenceData(prisma);
-  await seedDemoAccounts(prisma, PASSWORD);
-});
+const { app, prisma, http, login, adminLogin, adminCookie } = await startTestApp([ProbeController]);
 
 afterAll(() => app.close());
 
@@ -46,17 +22,7 @@ beforeEach(async () => {
   await prisma.user.updateMany({ data: { status: 'ACTIVE', tokenVersion: 0 } });
 });
 
-const http = () => request(app.getHttpServer());
-const login = (email: string, password = PASSWORD) =>
-  http().post('/v1/auth/login').send({ email, password });
-const adminLogin = (email: string, password = PASSWORD) =>
-  http().post('/v1/auth/admin/login').send({ email, password });
 const me = (token: string) => http().get('/v1/auth/me').set('Authorization', `Bearer ${token}`);
-
-async function adminCookie(): Promise<string> {
-  const response = await adminLogin('admin@example.test').expect(200);
-  return String(response.headers['set-cookie']?.[0]);
-}
 
 describe('sign-in', () => {
   it.each([
@@ -237,6 +203,16 @@ describe('database constraints', () => {
       }),
     ).rejects.toThrow();
   });
+});
+
+it('answers at the root with where to go', async () => {
+  const { body } = await http().get('/').expect(200);
+  expect(body).toEqual({ service: 'api', version: 'v1', health: '/health' });
+});
+
+it('answers an unknown path with the usual error body', async () => {
+  const { body } = await http().get('/nothing-here').expect(404);
+  expect(body.error.code).toBe('NOT_FOUND');
 });
 
 it('reports health without sign-in', async () => {

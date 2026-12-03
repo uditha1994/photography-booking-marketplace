@@ -9,7 +9,7 @@ PostgreSQL.
 | --- | --- | --- |
 | `identity` | Users, passwords, tokens, roles | Week 1 |
 | `catalog` | Vendor types, categories, districts | Week 1 |
-| `admin` | Feature flags, audit log, admin-only reads | Week 1, grows |
+| `admin` | Feature flags, admin-only reads across modules | Week 1, grows |
 | `vendors` | Vendor profile, verification, portfolio, shortlist | Week 2 |
 | `packages` | Packages and attribute validation | Week 3 |
 | `availability` | Blocked dates | Week 3 |
@@ -27,7 +27,8 @@ is visible before the code arrives.
 - A module writes only to its own tables.
 - A module that needs something from another calls that module's exported
   service. It never imports another module's controller or internals.
-- `prisma`, `config` and `common` are shared infrastructure, not domains.
+- `prisma`, `config`, `common`, `storage` and `audit` are shared infrastructure, not
+  domains. Admin endpoints live in the module that owns the data.
 
 ## Request pipeline
 
@@ -64,6 +65,23 @@ from code in `packages/shared`, the requirement comes from data.
 
 Adding a service means seeding a vendor type and its categories and writing one
 attribute set. No table changes.
+
+## Vendor application
+
+```mermaid
+stateDiagram-v2
+    [*] --> DRAFT: first save
+    DRAFT --> PENDING_REVIEW: vendor sends it
+    PENDING_REVIEW --> APPROVED: admin approves
+    PENDING_REVIEW --> REJECTED: admin rejects with a reason
+    REJECTED --> PENDING_REVIEW: vendor sends it again
+    APPROVED --> SUSPENDED: admin suspends, week 7
+```
+
+An application needs a profile, at least three portfolio photos, an ID photo and a
+selfie. It is locked while under review. An approved vendor can change the profile
+and portfolio but not the documents. Approval starts the Free plan in the same
+transaction.
 
 ## Time-driven work
 

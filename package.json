@@ -19,7 +19,8 @@
     "db:up": "docker compose up -d --wait",
     "db:down": "docker compose down",
     "db:migrate": "pnpm --filter @pbm/api db:migrate",
-    "db:seed": "pnpm --filter @pbm/api db:seed"
+    "db:seed": "pnpm --filter @pbm/api db:seed",
+    "storage:setup": "pnpm --filter @pbm/api storage:setup"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",

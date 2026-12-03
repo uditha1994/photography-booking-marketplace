@@ -1,8 +1,13 @@
 import { Button } from '@pbm/ui';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Outlet } from 'react-router';
+import { NavLink, Outlet } from 'react-router';
 import { fetchMe, signOut } from './api';
 import { SignInPage } from './sign-in-page';
+
+const sections = [
+  { to: '/', label: 'Vendor applications' },
+  { to: '/feature-flags', label: 'Feature flags' },
+];
 
 /** Shows the console to a signed-in admin and the sign-in form to anyone else. */
 export function Shell() {
@@ -40,6 +45,19 @@ export function Shell() {
           </div>
         </div>
       </header>
+      <nav aria-label="Sections" className="border-b border-line">
+        <div className="mx-auto flex max-w-5xl gap-6 px-4">
+          {sections.map(({ to, label }) => (
+            <NavLink
+              key={to}
+              to={to}
+              className="border-b-4 border-transparent py-3 aria-[current=page]:border-marigold aria-[current=page]:font-semibold"
+            >
+              {label}
+            </NavLink>
+          ))}
+        </div>
+      </nav>
       <main className="mx-auto max-w-5xl px-4 py-8">
         <Outlet />
       </main>

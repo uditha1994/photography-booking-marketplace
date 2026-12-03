@@ -35,6 +35,7 @@ pnpm db:up
 pnpm build
 pnpm db:migrate
 pnpm db:seed
+pnpm storage:setup
 pnpm dev
 ```
 

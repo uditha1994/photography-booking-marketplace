@@ -8,3 +8,4 @@
 | [0004](0004-session-design.md) | Access tokens checked against the user on every request |
 | [0005](0005-toolchain.md) | Toolchain versions |
 | [0006](0006-branching.md) | Branching |
+| [0007](0007-uploads.md) | Uploads pass through the API |

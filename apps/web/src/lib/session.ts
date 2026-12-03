@@ -6,7 +6,7 @@ import { redirect } from 'next/navigation';
 import { cache } from 'react';
 import { fetchMe } from './api';
 
-async function readAccessToken(): Promise<string | null> {
+export async function readAccessToken(): Promise<string | null> {
   const [cookieStore, headerStore] = await Promise.all([cookies(), headers()]);
   const req = {
     cookies: Object.fromEntries(cookieStore.getAll().map(({ name, value }) => [name, value])),

@@ -18,5 +18,22 @@ services:
       timeout: 3s
       retries: 30
 
+  storage:
+    image: versity/versitygw:v1.11.0
+    command: ['--port', ':7070', '--health', '/health', 'posix', '/data']
+    environment:
+      ROOT_ACCESS_KEY: pbm_local
+      ROOT_SECRET_KEY: pbm_local_only
+    ports:
+      - '127.0.0.1:7070:7070'
+    volumes:
+      - storage-data:/data
+    healthcheck:
+      test: ['CMD-SHELL', 'wget -q -O /dev/null http://127.0.0.1:7070/health']
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
 volumes:
   postgres-data:
+  storage-data:

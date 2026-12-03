@@ -1,8 +1,27 @@
 import { z } from 'zod';
 import { UserRole } from './enums.js';
 
+const Email = z.string().trim().toLowerCase().pipe(z.email('Enter a valid email address'));
+
+export const PASSWORD_MIN_LENGTH = 10;
+
+export const RegisterVendorInput = z.object({
+  name: z.string().trim().min(2, 'Enter your name').max(100),
+  email: Email,
+  phone: z
+    .string()
+    .trim()
+    .transform((value) => value.replace(/[\s-]/g, ''))
+    .pipe(z.string().regex(/^(?:\+94|0)\d{9}$/, 'Enter a Sri Lankan phone number')),
+  password: z
+    .string()
+    .min(PASSWORD_MIN_LENGTH, `Use at least ${PASSWORD_MIN_LENGTH} characters`)
+    .max(200),
+});
+export type RegisterVendorInput = z.infer<typeof RegisterVendorInput>;
+
 export const LoginInput = z.object({
-  email: z.string().trim().toLowerCase().pipe(z.email('Enter a valid email address')),
+  email: Email,
   password: z.string().min(1, 'Enter your password').max(200),
 });
 export type LoginInput = z.infer<typeof LoginInput>;
