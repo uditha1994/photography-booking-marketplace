@@ -2,7 +2,8 @@ import { BRAND, type BookingMode } from '@pbm/shared';
 import { buttonVariants, PrintStack, Tilt } from '@pbm/ui';
 import Link from 'next/link';
 import { ExamplePackage } from '@/components/example-package';
-import { fetchCategories } from '@/lib/api';
+import { FindForm } from '@/components/find-form';
+import { fetchCategories, fetchDistricts } from '@/lib/api';
 
 const steps = [
   {
@@ -26,24 +27,22 @@ const modeText: Record<BookingMode, string> = {
 };
 
 export default async function HomePage() {
-  const { items } = await fetchCategories();
+  const [{ items }, { items: districts }] = await Promise.all([
+    fetchCategories(),
+    fetchDistricts(),
+  ]);
   return (
     <div className="space-y-24 pt-6 sm:pt-10">
-      <section className="on-night night-glow grid items-center gap-12 overflow-hidden rounded-hero px-6 py-12 sm:px-12 sm:py-16 lg:grid-cols-[1.15fr_0.85fr]">
+      <section className="on-night night-glow grid items-center gap-12 overflow-hidden rounded-hero px-6 py-12 sm:px-12 sm:py-16 lg:grid-cols-[1.2fr_0.8fr]">
         <div className="space-y-6">
           <h1 className="text-6xl sm:text-7xl lg:text-8xl">{BRAND.tagline}</h1>
           <p className="max-w-prose text-lg text-paper/85">{BRAND.description}</p>
-          <div className="flex flex-wrap gap-3">
-            <a href="#categories" className={buttonVariants({ variant: 'light' })}>
-              See what you can book
-            </a>
-            <Link
-              href="/join"
-              className="inline-flex min-h-11 items-center px-2 font-semibold text-paper"
-            >
+          <FindForm categories={items} districts={districts} tone="night" />
+          <p>
+            <Link href="/join" className="text-paper">
               Join as a photographer
             </Link>
-          </div>
+          </p>
         </div>
         <PrintStack className="mx-auto w-full max-w-sm">
           <ExamplePackage />
@@ -81,7 +80,14 @@ export default async function HomePage() {
                 <p className="text-sm font-semibold text-ink-soft">
                   {modeText[category.bookingMode]}
                 </p>
-                <h3 className="mt-1 text-3xl">{category.name}</h3>
+                <h3 className="mt-1 text-3xl">
+                  <Link
+                    href={`/${category.slug}`}
+                    className="no-underline after:absolute after:inset-0"
+                  >
+                    {category.name}
+                  </Link>
+                </h3>
                 <ul className="mt-4 flex flex-wrap gap-2">
                   {category.services.map((service) => (
                     <li
