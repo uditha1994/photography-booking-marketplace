@@ -1,4 +1,5 @@
 import type { ApplicationDetail } from '@pbm/shared';
+import { type StatusTone, StatusPill } from '@pbm/ui';
 import { useQuery } from '@tanstack/react-query';
 import { Link, useParams } from 'react-router';
 import { documentUrl, fetchApplication } from './api';
@@ -6,6 +7,14 @@ import { DecisionForm } from './decision-form';
 import { formatDateTime } from './format';
 
 const languageNames = { si: 'Sinhala', ta: 'Tamil', en: 'English' };
+
+const statusTones: Record<ApplicationDetail['status'], StatusTone> = {
+  DRAFT: 'neutral',
+  PENDING_REVIEW: 'waiting',
+  REJECTED: 'stopped',
+  APPROVED: 'done',
+  SUSPENDED: 'stopped',
+};
 
 const statusNames: Record<ApplicationDetail['status'], string> = {
   DRAFT: 'Not sent yet',
@@ -45,17 +54,19 @@ export function ApplicationPage() {
   const [latest, ...earlier] = application.verifications;
 
   return (
-    <article className="space-y-10">
+    <article className="space-y-6">
       <header className="space-y-2">
         <Link to="/" className="underline underline-offset-4">
           Back to applications
         </Link>
-        <h1 className="text-4xl font-bold">{application.profile.displayName}</h1>
-        <p className="font-semibold">{statusNames[application.status]}</p>
+        <h1 className="text-5xl">{application.profile.displayName}</h1>
+        <StatusPill tone={statusTones[application.status]}>
+          {statusNames[application.status]}
+        </StatusPill>
       </header>
 
-      <section className="space-y-3">
-        <h2 className="text-2xl font-bold">Profile</h2>
+      <section className="panel space-y-3 p-5 sm:p-7">
+        <h2 className="text-2xl">Profile</h2>
         <p className="max-w-prose whitespace-pre-line">{application.profile.bio}</p>
         <dl className="grid grid-cols-[auto_1fr] gap-x-6 gap-y-1">
           {describe(application).map(([term, value]) => (
@@ -68,8 +79,8 @@ export function ApplicationPage() {
       </section>
 
       {latest && (
-        <section className="space-y-3">
-          <h2 className="text-2xl font-bold">Identity</h2>
+        <section className="panel space-y-3 p-5 sm:p-7">
+          <h2 className="text-2xl">Identity</h2>
           <p className="text-ink-soft">
             Sent {formatDateTime(latest.submittedAt)}. Every view is recorded.
           </p>
@@ -82,7 +93,7 @@ export function ApplicationPage() {
                 <img
                   src={documentUrl(id)}
                   alt={title}
-                  className="max-h-96 w-full bg-mist object-contain"
+                  className="max-h-96 w-full rounded-control bg-sapphire-soft object-contain"
                 />
                 <figcaption>{title}</figcaption>
               </figure>
@@ -91,8 +102,8 @@ export function ApplicationPage() {
         </section>
       )}
 
-      <section className="space-y-3">
-        <h2 className="text-2xl font-bold">Portfolio</h2>
+      <section className="panel space-y-3 p-5 sm:p-7">
+        <h2 className="text-2xl">Portfolio</h2>
         <ul className="grid grid-cols-2 gap-4 md:grid-cols-4">
           {application.portfolio.map((photo) => (
             <li key={photo.id}>
@@ -100,7 +111,7 @@ export function ApplicationPage() {
                 src={photo.url}
                 alt={photo.altText}
                 loading="lazy"
-                className="aspect-square w-full bg-mist object-cover"
+                className="aspect-square w-full rounded-control bg-sapphire-soft object-cover"
               />
               <p className="text-ink-soft">{photo.category.name}</p>
             </li>
@@ -109,8 +120,8 @@ export function ApplicationPage() {
       </section>
 
       {earlier.length > 0 && (
-        <section className="space-y-3">
-          <h2 className="text-2xl font-bold">Earlier decisions</h2>
+        <section className="panel space-y-3 p-5 sm:p-7">
+          <h2 className="text-2xl">Earlier decisions</h2>
           <ul className="space-y-2">
             {earlier.map((item) => (
               <li key={item.submittedAt}>

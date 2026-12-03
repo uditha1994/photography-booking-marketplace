@@ -3,7 +3,7 @@ import { cn } from './cn';
 
 /** The look of every field, for elements that have no component of their own. */
 export const controlClass =
-  'min-h-11 w-full rounded-md border border-ink-soft bg-paper px-3 text-base';
+  'min-h-11 w-full rounded-control border border-line bg-surface px-3 text-base text-ink shadow-[inset_0_1px_2px_rgb(14_21_70/0.06)] transition-colors hover:border-ink-soft';
 
 export function Input({ className, ...props }: ComponentProps<'input'>) {
   return <input className={cn(controlClass, className)} {...props} />;

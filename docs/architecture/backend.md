@@ -66,6 +66,30 @@ from code in `packages/shared`, the requirement comes from data.
 Adding a service means seeding a vendor type and its categories and writing one
 attribute set. No table changes.
 
+## Packages, minimum prices and availability
+
+A package belongs to a service, such as Birthday, under a category, such as Family
+and celebration. Only an approved vendor can write packages or block days.
+
+| Endpoint | Does |
+| --- | --- |
+| `GET /v1/vendor/package-options` | Open services the vendor can sell, with each one's minimum price and required attributes |
+| `GET`, `POST /v1/vendor/packages`, `PUT /v1/vendor/packages/:id` | List, create and change the vendor's own packages. New ones are drafts |
+| `POST /v1/vendor/packages/:id/publish`, `.../archive` | Show it to clients, or take it down |
+| `GET /v1/vendor/availability?from&to` | Blocked and booked days, three months by default, at most 400 days |
+| `PUT`, `DELETE /v1/vendor/availability/:date` | Block or free a day, from today to two years ahead |
+| `GET /v1/admin/categories`, `PATCH /v1/admin/categories/:id` | Open or close a category or service and set its minimum price, recorded in the audit log |
+
+- Saving and publishing both check the current rules: the service and its
+  category are open, the category takes packages rather than quotes only, the
+  price is at least the minimum, the deposit is at most the price, and the
+  attributes match the set and the service's required list. A minimum raised
+  after a draft was saved stops that draft from being published.
+- A service's own minimum wins over its category's. No minimum means none.
+- Dates are calendar days in Sri Lanka (`Asia/Colombo`). A day with a confirmed
+  booking cannot be freed; the unique key on vendor and date keeps two bookings
+  off one day.
+
 ## Vendor application
 
 ```mermaid

@@ -2,19 +2,46 @@
 @import '@fontsource-variable/noto-sans';
 @import '@fontsource-variable/noto-sans-sinhala';
 
-/* Gemunu Libre carries Sinhala and Latin. Noto Sans sets Latin text and Noto Sans
-   Sinhala takes over for Sinhala, so the type holds when the interface is translated. */
+/* Chaya: Ceylon gem palette. Read docs/design/README.md before changing a token. */
 @theme {
   --font-display: 'Gemunu Libre Variable', 'Noto Sans Sinhala Variable', sans-serif;
   --font-sans: 'Noto Sans Variable', 'Noto Sans Sinhala Variable', system-ui, sans-serif;
 
-  --color-ink: #12343b;
-  --color-ink-soft: #476067;
-  --color-paper: #ffffff;
-  --color-mist: #e6eff0;
-  --color-line: #b9cbce;
-  --color-marigold: #f5b81f;
-  --color-alert: #a3192e;
+  --color-night: #0a0f3d;
+  --color-night-soft: #1a2266;
+  --color-sapphire: #2b4bea;
+  --color-sapphire-deep: #1b33b8;
+  --color-sapphire-soft: #e8ecff;
+  --color-padparadscha: #ff8a7a;
+  --color-lotus: #ffe6e1;
+  --color-paper: #f5f7fc;
+  --color-surface: #ffffff;
+  --color-ink: #0e1546;
+  --color-ink-soft: #4b5384;
+  --color-line: #d5daf0;
+  --color-tea: #138a5a;
+  --color-alert: #c21f3a;
+
+  --radius-control: 12px;
+  --radius-panel: 20px;
+  --radius-hero: 28px;
+
+  --shadow-panel: 0 1px 2px rgb(14 21 70 / 0.06), 0 8px 24px -12px rgb(14 21 70 / 0.18);
+  --shadow-lift: 0 2px 4px rgb(14 21 70 / 0.08), 0 24px 48px -20px rgb(14 21 70 / 0.35);
+  --shadow-print: 0 2px 6px rgb(10 15 61 / 0.25), 0 30px 60px -24px rgb(10 15 61 / 0.6);
+
+  --ease-out-soft: cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+:root {
+  --in-oklab: ;
+  --focus: var(--color-sapphire);
+}
+
+@supports (background: linear-gradient(in oklab, white, black)) {
+  :root {
+    --in-oklab: in oklab;
+  }
 }
 
 @layer base {
@@ -23,19 +50,281 @@
     color: var(--color-ink);
     font-family: var(--font-sans);
     line-height: 1.6;
+    -webkit-font-smoothing: antialiased;
   }
 
   h1,
   h2,
   h3 {
     font-family: var(--font-display);
-    line-height: 1.1;
+    font-weight: 700;
+    line-height: 1.02;
+    letter-spacing: -0.01em;
     text-wrap: balance;
   }
 
-  :focus-visible {
-    outline: 3px solid var(--color-marigold);
-    outline-offset: 2px;
-    box-shadow: 0 0 0 2px var(--color-ink);
+  a {
+    text-decoration-thickness: 1px;
+    text-underline-offset: 4px;
+  }
+
+  a:hover {
+    text-decoration-thickness: 2px;
+  }
+
+  :where(a, button, input, select, textarea, summary, [tabindex]):focus-visible {
+    outline: 3px solid var(--focus);
+    outline-offset: 3px;
+  }
+}
+
+/* Surfaces that are night-coloured carry their own focus colour and text colour. */
+@utility on-night {
+  --focus: var(--color-padparadscha);
+  background-color: var(--color-night);
+  color: var(--color-paper);
+}
+
+/* Light falling on the night surface: sapphire from one side, padparadscha from the other. */
+@utility night-glow {
+  background-image:
+    radial-gradient(60% 70% at 85% 20%, rgb(43 75 234 / 0.55), transparent 70%),
+    radial-gradient(45% 55% at 10% 95%, rgb(255 138 122 / 0.28), transparent 70%);
+}
+
+@utility panel {
+  background: var(--color-surface);
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-panel);
+  box-shadow: var(--shadow-panel);
+}
+
+/* Sections that fade and rise into place as they scroll into view. Decorative, so
+   browsers without scroll-driven animations simply show them. */
+@utility reveal {
+  @media (prefers-reduced-motion: no-preference) {
+    @supports ((animation-timeline: view()) and (animation-range: entry)) {
+      animation: chaya-reveal linear both;
+      animation-timeline: view();
+      animation-range: entry 0% entry 60%;
+    }
+  }
+}
+
+@keyframes chaya-reveal {
+  from {
+    opacity: 0;
+    translate: 0 2.5rem;
+    scale: 0.97;
+  }
+}
+
+/* Pointer-following tilt, set by the Tilt component through --rx, --ry, --gx and --gy. */
+.chaya-tilt {
+  position: relative;
+  transform-style: preserve-3d;
+
+  @media (hover: hover) and (prefers-reduced-motion: no-preference) {
+    transition: transform 400ms var(--ease-out-soft);
+    transform: rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg));
+
+    &[data-active] {
+      transition-duration: 80ms;
+    }
+
+    /* A soft highlight that follows the pointer across the surface. */
+    &::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      border-radius: inherit;
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 300ms ease-out;
+      background: radial-gradient(
+        circle at var(--gx, 50%) var(--gy, 50%),
+        rgb(255 255 255 / 0.35),
+        transparent 55%
+      );
+      mix-blend-mode: soft-light;
+    }
+
+    &[data-active]::after {
+      opacity: 1;
+    }
+  }
+}
+
+/* Prints stacked in depth. The front print holds content; the others are paper behind it. */
+.chaya-prints {
+  position: relative;
+  perspective: 1400px;
+  isolation: isolate;
+}
+
+.chaya-print {
+  border-radius: var(--radius-hero);
+  box-shadow: var(--shadow-print);
+}
+
+.chaya-print-back {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: linear-gradient(
+    140deg var(--in-oklab),
+    var(--color-sapphire),
+    var(--color-night-soft)
+  );
+
+  &:nth-of-type(2) {
+    rotate: -7deg;
+    translate: -6% 3%;
+    background: linear-gradient(
+      140deg var(--in-oklab),
+      var(--color-padparadscha),
+      var(--color-sapphire)
+    );
+  }
+
+  &:nth-of-type(3) {
+    rotate: 5deg;
+    translate: 5% 5%;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    animation: chaya-fan 1100ms var(--ease-out-soft) 200ms backwards;
+  }
+}
+
+/* Prints arrive stacked straight, then fan out. */
+@keyframes chaya-fan {
+  from {
+    rotate: 0deg;
+    translate: 0 0;
+  }
+}
+
+/* The front print develops like a photograph: from soft and grey to sharp. */
+.chaya-develop {
+  @media (prefers-reduced-motion: no-preference) {
+    animation: chaya-develop 1200ms var(--ease-out-soft) backwards;
+  }
+}
+
+@keyframes chaya-develop {
+  from {
+    opacity: 0;
+    filter: blur(10px) grayscale(1);
+    translate: 0 1.5rem;
+  }
+}
+
+/* The aperture mark turns a little when its link is hovered. */
+.chaya-aperture {
+  @media (prefers-reduced-motion: no-preference) {
+    transition: rotate 600ms var(--ease-out-soft);
+
+    :hover > & {
+      rotate: 60deg;
+    }
+  }
+}
+
+/* A calendar day as a key: raised when free, pressed in when blocked, sapphire when booked. */
+.chaya-day {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  aspect-ratio: 1;
+  min-height: 2.75rem;
+  border-radius: var(--radius-control);
+  border: 1px solid var(--color-line);
+  background: var(--color-surface);
+  color: var(--color-ink);
+  font-weight: 600;
+  box-shadow: 0 3px 0 var(--color-line);
+  transition:
+    translate 150ms var(--ease-out-soft),
+    box-shadow 150ms var(--ease-out-soft),
+    background-color 150ms ease-out;
+
+  &:is(button):hover:not(:disabled) {
+    background: var(--color-sapphire-soft);
+  }
+
+  &[aria-current='date'] {
+    border-color: var(--color-sapphire);
+    border-width: 2px;
+  }
+
+  &:disabled {
+    cursor: not-allowed;
+    box-shadow: none;
+    background: transparent;
+    color: var(--color-ink-soft);
+    opacity: 0.55;
+  }
+}
+
+.chaya-day[aria-pressed='true'],
+.chaya-day-pressed {
+  translate: 0 2px;
+  background: var(--color-lotus);
+  border-color: var(--color-padparadscha);
+  box-shadow: inset 0 3px 6px rgb(14 21 70 / 0.2);
+  text-decoration: line-through;
+}
+
+.chaya-day-booked {
+  background: var(--color-sapphire);
+  border-color: var(--color-sapphire-deep);
+  color: var(--color-paper);
+  box-shadow:
+    0 3px 0 var(--color-sapphire-deep),
+    0 10px 18px -8px rgb(43 75 234 / 0.6);
+}
+
+/* An on and off switch drawn on a checkbox, so it keeps native keyboard and form behaviour. */
+.chaya-switch {
+  appearance: none;
+  position: relative;
+  flex: none;
+  width: 3rem;
+  height: 1.75rem;
+  border-radius: 999px;
+  background: var(--color-line);
+  box-shadow: inset 0 2px 4px rgb(14 21 70 / 0.2);
+  cursor: pointer;
+  transition: background-color 200ms ease-out;
+
+  &::before {
+    content: '';
+    position: absolute;
+    top: 0.25rem;
+    left: 0.25rem;
+    width: 1.25rem;
+    height: 1.25rem;
+    border-radius: 999px;
+    background: var(--color-surface);
+    box-shadow: 0 2px 4px rgb(14 21 70 / 0.3);
+    transition: translate 200ms var(--ease-out-soft);
+  }
+
+  &:checked {
+    background: var(--color-tea);
+  }
+
+  &:checked::before {
+    translate: 1.25rem 0;
+  }
+
+  &:disabled {
+    opacity: 0.6;
+    cursor: progress;
+  }
+
+  @media (forced-colors: active) {
+    appearance: auto;
   }
 }
