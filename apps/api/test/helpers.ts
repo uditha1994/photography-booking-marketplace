@@ -3,7 +3,7 @@ import { Test } from '@nestjs/testing';
 import request from 'supertest';
 import { seedDemoAccounts, seedReferenceData } from '../prisma/seed-data.js';
 import { AppModule } from '../src/app.module.js';
-import { setupApp } from '../src/app.setup.js';
+import { addNotFoundFallback, setupApp } from '../src/app.setup.js';
 import { PrismaService } from '../src/prisma/prisma.service.js';
 
 export const PASSWORD = 'integration-test-password';
@@ -15,6 +15,7 @@ export async function startTestApp(controllers: Type[] = []) {
   const app: INestApplication = module.createNestApplication();
   setupApp(app);
   await app.init();
+  addNotFoundFallback(app);
 
   const prisma = app.get(PrismaService);
   const tables = await prisma.$queryRaw<{ tablename: string }[]>`

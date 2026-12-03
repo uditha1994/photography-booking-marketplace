@@ -205,6 +205,16 @@ describe('database constraints', () => {
   });
 });
 
+it('answers at the root with where to go', async () => {
+  const { body } = await http().get('/').expect(200);
+  expect(body).toEqual({ service: 'api', version: 'v1', health: '/health' });
+});
+
+it('answers an unknown path with the usual error body', async () => {
+  const { body } = await http().get('/nothing-here').expect(404);
+  expect(body.error.code).toBe('NOT_FOUND');
+});
+
 it('reports health without sign-in', async () => {
   await http().get('/health').expect(200, { status: 'ok' });
 });
