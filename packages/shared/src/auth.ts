@@ -20,6 +20,11 @@ export const RegisterVendorInput = z.object({
 });
 export type RegisterVendorInput = z.infer<typeof RegisterVendorInput>;
 
+/** A client signs up with the same details. The phone number is shown to their
+    photographer once a booking is confirmed. */
+export const RegisterClientInput = RegisterVendorInput;
+export type RegisterClientInput = RegisterVendorInput;
+
 export const LoginInput = z.object({
   email: Email,
   password: z.string().min(1, 'Enter your password').max(200),
