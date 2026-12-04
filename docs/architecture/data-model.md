@@ -22,6 +22,7 @@ erDiagram
     Booking ||--o{ DepositRecord : has
     Booking ||--o{ Message : carries
     Booking ||--o| Review : earns
+    Vendor ||--o{ Review : collects
     Booking ||--o{ Dispute : raises
     User ||--o{ ShortlistItem : saves
     Vendor ||--o{ Subscription : holds
@@ -58,7 +59,8 @@ erDiagram
 | Invariant | Enforced by |
 | --- | --- |
 | One review per booking | Unique key |
-| Review only on a completed booking | Reviews service, inside the transaction |
+| Review only on a completed booking, by its client | Reviews service, inside the transaction |
+| A review's vendor is its booking's vendor | Reviews service, copied when the review is written |
 | Rating from 1 to 5 | Check constraint |
 | Prices and deposits are not negative, deposit is not above the total | Check constraint |
 | A vendor is unavailable on a date at most once | Unique key on vendor and date |
@@ -66,6 +68,7 @@ erDiagram
 | Package meets the category minimum and required attributes | Packages service, on publish |
 | Booking always has a package and a snapshot | Required columns |
 | An event causes at most one email to each person | Unique `EmailOutbox.dedupeKey` |
+| One open dispute per booking | Bookings service, with the booking row locked |
 
 ## Notes
 
@@ -84,3 +87,13 @@ check that one of the two is present.
 
 **Dormant billing.** Every vendor gets a subscription to the Free plan on approval.
 The commission rule on that plan is zero. The result is stored on each booking.
+
+**Reviews.** `Review.vendorId` repeats the booking's vendor so a profile lists its
+reviews from one index. A hidden review keeps its row and the reason an admin gave.
+The vendor may answer once, in public.
+
+**Takedown.** A suspended vendor keeps their data. `Vendor.statusReason` holds the
+reason they are shown, and the audit log holds who decided and when.
+
+**Disputes.** Each has a category, the opener's account of it, the admin's notes and
+the resolution.
