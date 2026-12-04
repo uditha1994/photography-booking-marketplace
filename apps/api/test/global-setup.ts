@@ -23,6 +23,8 @@ export default async function setup() {
     S3_PUBLIC_BUCKET: 'pbm-test-public',
     S3_PRIVATE_BUCKET: 'pbm-test-private',
     PUBLIC_FILES_URL: 'http://localhost:7070/pbm-test-public',
+    // Tests send email by calling drain(), so nothing runs behind their back.
+    EMAIL_POLL_MS: '0',
   });
   execFileSync('pnpm', ['exec', 'prisma', 'migrate', 'deploy'], { stdio: 'inherit' });
   await setupStorage(loadEnv());

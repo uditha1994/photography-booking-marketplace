@@ -14,6 +14,11 @@ const Env = z.object({
   S3_PUBLIC_BUCKET: z.string().min(1),
   S3_PRIVATE_BUCKET: z.string().min(1),
   PUBLIC_FILES_URL: z.url(),
+  /** smtp://user:pass@host:port. Without it, emails are written to the log instead. */
+  SMTP_URL: z.url().optional(),
+  MAIL_FROM: z.string().min(3).default('Shotbook <bookings@shotbook.lk>'),
+  /** How often the outbox worker looks for email to send. 0 turns the worker off. */
+  EMAIL_POLL_MS: z.coerce.number().int().min(0).default(5000),
 });
 export type Env = z.infer<typeof Env>;
 

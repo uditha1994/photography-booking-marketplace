@@ -18,6 +18,7 @@ import {
   type BookingList,
   type BookingParty,
   type BookingRequestInput,
+  type BookingStatus,
   type BookingSummary,
   type BookingTransitionInput,
   CONTACT_VISIBLE_STATUSES,
@@ -30,6 +31,8 @@ import {
 import { AvailabilityService } from '../availability/availability.service.js';
 import { BillingService } from '../billing/billing.service.js';
 import { Prisma, type StoredFile } from '../generated/prisma/client.js';
+import { type EmailRequest, NotificationsService } from '../notifications/notifications.service.js';
+import type { BookingEmailData, EmailTemplate } from '../notifications/templates.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { StorageService } from '../storage/storage.service.js';
 import { requireApprovedVendor } from '../vendors/approved-vendor.js';
@@ -49,15 +52,18 @@ const REFERENCE_ALPHABET = '23456789ABCDEFGHJKMNPQRSTVWXYZ';
 const newReference = () =>
   `SB-${Array.from({ length: 6 }, () => REFERENCE_ALPHABET[randomInt(REFERENCE_ALPHABET.length)]).join('')}`;
 
-const bookingInclude = {
-  vendor: { include: { user: true } },
-  client: true,
-  district: true,
-  deposits: { orderBy: { submittedAt: 'asc' } },
-  events: { orderBy: { createdAt: 'asc' }, include: { actor: { select: { id: true } } } },
-} as const satisfies Prisma.BookingInclude;
+/** Everything a booking page shows, with the reader's unread message count. */
+const includeFor = (userId: string) =>
+  ({
+    vendor: { include: { user: true } },
+    client: true,
+    district: true,
+    deposits: { orderBy: { submittedAt: 'asc' } },
+    events: { orderBy: { createdAt: 'asc' }, include: { actor: { select: { id: true } } } },
+    _count: { select: { messages: { where: { readAt: null, senderId: { not: userId } } } } },
+  }) as const satisfies Prisma.BookingInclude;
 
-type BookingRow = Prisma.BookingGetPayload<{ include: typeof bookingInclude }>;
+export type BookingRow = Prisma.BookingGetPayload<{ include: ReturnType<typeof includeFor> }>;
 
 /** Which bookings a signed-in person may read, and on which side they stand. */
 interface Viewer {
@@ -66,10 +72,25 @@ interface Viewer {
   userId: string;
 }
 
+/** A booking as another module may use it: who is in it and how to email them. */
+export interface BookingAccess {
+  id: string;
+  reference: string;
+  status: BookingStatus;
+  party: BookingParty;
+  viewerId: string;
+  /** The other side's user id and the name the reader knows them by. */
+  other: { userId: string; name: string };
+  /** The reader's name, as the other side knows them. */
+  viewerName: string;
+  /** Email details addressed to the other side. */
+  emailToOther: BookingEmailData;
+}
+
 /**
  * The booking lifecycle. Every status change goes through `move`, which writes the
- * event in the same transaction and only succeeds if the booking still has the
- * status the caller expected to leave.
+ * event and any email in the same transaction and only succeeds if the booking still
+ * has the status the caller expected to leave.
  */
 @Injectable()
 export class BookingsService {
@@ -78,6 +99,7 @@ export class BookingsService {
     private readonly availability: AvailabilityService,
     private readonly billing: BillingService,
     private readonly storage: StorageService,
+    private readonly notifications: NotificationsService,
   ) {}
 
   async request(user: SessionUser, input: BookingRequestInput): Promise<BookingDetail> {
@@ -111,8 +133,9 @@ export class BookingsService {
       });
     }
 
-    if (!(await this.availability.isFree(vendor.id, toDate(input.eventDate))))
+    if (!(await this.availability.isFree(vendor.id, toDate(input.eventDate)))) {
       throw conflict('DATE_UNAVAILABLE', `${vendor.displayName} is not free that day`);
+    }
 
     const open = await this.prisma.booking.findFirst({
       where: {
@@ -134,6 +157,7 @@ export class BookingsService {
       try {
         const reference = await this.prisma.$transaction(async (tx) => {
           const commission = await this.billing.commissionFor(vendor.id, row.priceCents, tx);
+          const expiresAt = new Date(Date.now() + BOOKING_RESPONSE_HOURS * HOUR_MS);
           const booking = await tx.booking.create({
             data: {
               reference: newReference(),
@@ -149,14 +173,31 @@ export class BookingsService {
               depositCents: row.depositCents,
               commissionRateBps: commission.rateBps,
               commissionCents: commission.cents,
-              expiresAt: new Date(Date.now() + BOOKING_RESPONSE_HOURS * HOUR_MS),
+              expiresAt,
             },
           });
           await tx.bookingEvent.create({
             data: { bookingId: booking.id, toStatus: 'REQUESTED', actorId: user.id },
           });
+          await this.notifications.enqueue(tx, [
+            {
+              recipientId: vendor.userId,
+              template: 'booking.requested',
+              cause: booking.id,
+              data: {
+                reference: booking.reference,
+                eventDate: input.eventDate,
+                vendorName: vendor.displayName,
+                clientName: user.name,
+                packageTitle: snapshot.title,
+                path: `/vendor/bookings/${booking.reference}`,
+                expiresAt: expiresAt.toISOString(),
+              },
+            },
+          ]);
           return booking.reference;
         });
+        this.notifications.kick();
         return this.get(user, reference);
       } catch (error) {
         // Two requests drew the same reference: draw again.
@@ -168,10 +209,10 @@ export class BookingsService {
 
   async list(user: SessionUser): Promise<BookingList> {
     const viewer = await this.viewer(user);
-    await this.expireOverdue(viewer.where);
+    await this.expireOverdue(viewer.where, viewer.userId);
     const rows = await this.prisma.booking.findMany({
       where: viewer.where,
-      include: bookingInclude,
+      include: includeFor(viewer.userId),
       orderBy: [{ eventDate: 'asc' }, { createdAt: 'asc' }],
     });
     return { items: rows.map((row) => this.toSummary(row)) };
@@ -180,6 +221,25 @@ export class BookingsService {
   async get(user: SessionUser, reference: string): Promise<BookingDetail> {
     const viewer = await this.viewer(user);
     return this.toDetail(await this.load(viewer, reference), viewer.party);
+  }
+
+  /** For the messaging module: the booking if the user is in it, or not found. */
+  async access(user: SessionUser, reference: string): Promise<BookingAccess> {
+    const viewer = await this.viewer(user);
+    const booking = await this.load(viewer, reference);
+    const isClient = viewer.party === 'CLIENT';
+    return {
+      id: booking.id,
+      reference: booking.reference,
+      status: booking.status,
+      party: viewer.party,
+      viewerId: user.id,
+      other: isClient
+        ? { userId: booking.vendor.userId, name: booking.vendor.displayName }
+        : { userId: booking.clientId, name: booking.client.name },
+      viewerName: isClient ? booking.client.name : booking.vendor.displayName,
+      emailToOther: this.emailData(booking, isClient ? 'VENDOR' : 'CLIENT'),
+    };
   }
 
   async transition(
@@ -201,10 +261,11 @@ export class BookingsService {
     }
     if (booking.status !== input.from) throw this.statusChanged();
 
-    if (action === 'accept') {
-      if (!(await this.availability.isFree(booking.vendorId, booking.eventDate))) {
-        throw conflict('DATE_UNAVAILABLE', 'That day is blocked in your calendar. Free it first');
-      }
+    if (
+      action === 'accept' &&
+      !(await this.availability.isFree(booking.vendorId, booking.eventDate))
+    ) {
+      throw conflict('DATE_UNAVAILABLE', 'That day is blocked in your calendar. Free it first');
     }
     if (action === 'confirm' && !booking.deposits.some((item) => item.status === 'SUBMITTED')) {
       throw conflict('DEPOSIT_REQUIRED', 'Confirm once the client has sent the deposit slip');
@@ -213,8 +274,13 @@ export class BookingsService {
       throw conflict('TOO_EARLY', 'A booking is completed on or after the event day');
     }
 
+    // The other side hears about every change, except the client's own request.
+    const recipient: BookingParty = viewer.party === 'CLIENT' ? 'VENDOR' : 'CLIENT';
+    const actorName = viewer.party === 'CLIENT' ? booking.client.name : booking.vendor.displayName;
+    const template = `booking.${to.toLowerCase()}` as EmailTemplate;
+
     try {
-      await this.move(booking, input.from, to, user.id, input.note, async (tx) => {
+      await this.move(booking.id, input.from, to, user.id, input.note, async (tx, eventId) => {
         if (action === 'confirm') {
           await tx.depositRecord.updateMany({
             where: { bookingId: booking.id, status: 'SUBMITTED' },
@@ -230,6 +296,7 @@ export class BookingsService {
         if (action === 'cancel' && input.from === 'CONFIRMED') {
           await this.availability.releaseBooking(booking.id, tx);
         }
+        return [this.email(booking, recipient, template, eventId, { actorName, note: input.note })];
       });
     } catch (error) {
       if (isUniqueViolation(error)) {
@@ -269,18 +336,26 @@ export class BookingsService {
 
     const file = await this.storage.saveImage(user.id, 'DEPOSIT_SLIP', slip);
     try {
-      await this.prisma.depositRecord.create({
-        data: {
-          bookingId: booking.id,
-          amountCents: input.amountCents,
-          paidOn: toDate(input.paidOn),
-          slipFileId: file.id,
-        },
+      await this.prisma.$transaction(async (tx) => {
+        const deposit = await tx.depositRecord.create({
+          data: {
+            bookingId: booking.id,
+            amountCents: input.amountCents,
+            paidOn: toDate(input.paidOn),
+            slipFileId: file.id,
+          },
+        });
+        await this.notifications.enqueue(tx, [
+          this.email(booking, 'VENDOR', 'deposit.submitted', deposit.id, {
+            amountCents: input.amountCents,
+          }),
+        ]);
       });
     } catch (error) {
       await this.storage.remove(file);
       throw error;
     }
+    this.notifications.kick();
     return this.get(user, reference);
   }
 
@@ -292,16 +367,27 @@ export class BookingsService {
   ): Promise<BookingDetail> {
     await requireApprovedVendor(this.prisma, user.id);
     const booking = await this.load(await this.viewer(user), reference);
-    const { count } = await this.prisma.depositRecord.updateMany({
-      where: {
-        id: depositId,
-        bookingId: booking.id,
-        status: 'SUBMITTED',
-        booking: { status: 'ACCEPTED' },
-      },
-      data: { status: 'REJECTED', decidedAt: new Date() },
+    const deposit = booking.deposits.find((item) => item.id === depositId);
+    await this.prisma.$transaction(async (tx) => {
+      const { count } = await tx.depositRecord.updateMany({
+        where: {
+          id: depositId,
+          bookingId: booking.id,
+          status: 'SUBMITTED',
+          booking: { status: 'ACCEPTED' },
+        },
+        data: { status: 'REJECTED', decidedAt: new Date() },
+      });
+      if (count === 0 || !deposit) {
+        throw conflict('DEPOSIT_NOT_PENDING', 'This slip is not waiting for you');
+      }
+      await this.notifications.enqueue(tx, [
+        this.email(booking, 'CLIENT', 'deposit.rejected', depositId, {
+          amountCents: deposit.amountCents,
+        }),
+      ]);
     });
-    if (count === 0) throw conflict('DEPOSIT_NOT_PENDING', 'This slip is not waiting for you');
+    this.notifications.kick();
     return this.get(user, reference);
   }
 
@@ -320,46 +406,46 @@ export class BookingsService {
     return { file: deposit.slipFile, body: await this.storage.read(deposit.slipFile) };
   }
 
-  /** Changes the status only if it is still `from`, and records who did it. */
+  /**
+   * Changes the status only if it is still `from`, records who did it, and adds the
+   * emails the change causes, all in one transaction.
+   */
   private async move(
-    booking: BookingRow,
-    from: BookingRow['status'],
-    to: BookingRow['status'],
+    bookingId: string,
+    from: BookingStatus,
+    to: BookingStatus,
     actorId: string | null,
     note: string | undefined,
-    sideEffects?: (tx: Prisma.TransactionClient) => Promise<void>,
+    sideEffects: (tx: Prisma.TransactionClient, eventId: string) => Promise<EmailRequest[]>,
   ): Promise<void> {
     await this.prisma.$transaction(async (tx) => {
       const { count } = await tx.booking.updateMany({
-        where: { id: booking.id, status: from },
+        where: { id: bookingId, status: from },
         data: { status: to },
       });
       if (count === 0) throw this.statusChanged();
-      await tx.bookingEvent.create({
-        data: {
-          bookingId: booking.id,
-          fromStatus: from,
-          toStatus: to,
-          actorId,
-          note: note ?? null,
-        },
+      const event = await tx.bookingEvent.create({
+        data: { bookingId, fromStatus: from, toStatus: to, actorId, note: note ?? null },
       });
-      await sideEffects?.(tx);
+      await this.notifications.enqueue(tx, await sideEffects(tx, event.id));
     });
+    this.notifications.kick();
   }
 
   /**
    * Requests past their deadline become EXPIRED when anyone next reads them, so no
    * timer or queue is needed. Each one is moved on its own with the status guard.
    */
-  private async expireOverdue(where: Prisma.BookingWhereInput): Promise<void> {
+  private async expireOverdue(where: Prisma.BookingWhereInput, userId: string): Promise<void> {
     const overdue = await this.prisma.booking.findMany({
       where: { AND: [where, { status: 'REQUESTED', expiresAt: { lte: new Date() } }] },
-      include: bookingInclude,
+      include: includeFor(userId),
     });
     for (const booking of overdue) {
       try {
-        await this.move(booking, 'REQUESTED', 'EXPIRED', null, undefined);
+        await this.move(booking.id, 'REQUESTED', 'EXPIRED', null, undefined, async (_, eventId) => [
+          this.email(booking, 'CLIENT', 'booking.expired', eventId),
+        ]);
       } catch (error) {
         // Someone answered it in the meantime, which is fine.
         if (!(error instanceof ConflictException)) throw error;
@@ -369,8 +455,11 @@ export class BookingsService {
 
   private async load(viewer: Viewer, reference: string): Promise<BookingRow> {
     const where = { AND: [viewer.where, { reference }] };
-    await this.expireOverdue(where);
-    const booking = await this.prisma.booking.findFirst({ where, include: bookingInclude });
+    await this.expireOverdue(where, viewer.userId);
+    const booking = await this.prisma.booking.findFirst({
+      where,
+      include: includeFor(viewer.userId),
+    });
     if (!booking) throw notFound();
     return booking;
   }
@@ -386,6 +475,35 @@ export class BookingsService {
     return conflict('STATUS_CHANGED', 'This booking changed since you opened it. Reload to see it');
   }
 
+  /** The details every email about this booking carries, addressed to one side. */
+  private emailData(booking: BookingRow, to: BookingParty): BookingEmailData {
+    const base = to === 'CLIENT' ? '/account/bookings' : '/vendor/bookings';
+    return {
+      reference: booking.reference,
+      eventDate: toDay(booking.eventDate),
+      vendorName: booking.vendor.displayName,
+      clientName: booking.client.name,
+      packageTitle: (booking.packageSnapshot as PublicPackage).title,
+      path: `${base}/${booking.reference}`,
+      depositCents: booking.depositCents,
+    };
+  }
+
+  private email(
+    booking: BookingRow,
+    to: BookingParty,
+    template: EmailTemplate,
+    cause: string,
+    extra: Partial<BookingEmailData> = {},
+  ): EmailRequest {
+    return {
+      recipientId: to === 'CLIENT' ? booking.clientId : booking.vendor.userId,
+      template,
+      cause,
+      data: { ...this.emailData(booking, to), ...extra },
+    };
+  }
+
   private toSummary(row: BookingRow): BookingSummary {
     const snapshot = row.packageSnapshot as PublicPackage;
     return {
@@ -399,6 +517,8 @@ export class BookingsService {
       depositCents: row.depositCents,
       expiresAt: row.expiresAt.toISOString(),
       createdAt: row.createdAt.toISOString(),
+      unreadMessages: row._count.messages,
+      depositSubmitted: row.deposits.some((item) => item.status === 'SUBMITTED'),
     };
   }
 
