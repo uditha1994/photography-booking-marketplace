@@ -5,3 +5,7 @@ export * from './catalog.js';
 export * from './enums.js';
 export * from './errors.js';
 export * from './vendors.js';
+export * from './brand.js';
+export * from './availability.js';
+export * from './packages.js';
+export * from './marketplace.js';

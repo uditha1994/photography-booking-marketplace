@@ -28,8 +28,8 @@ export function DecisionForm({ vendorId }: { vendorId: string }) {
   }
 
   return (
-    <section className="space-y-6 border-t border-line pt-6">
-      <h2 className="text-2xl font-bold">Decision</h2>
+    <section className="panel space-y-6 p-5 sm:p-7">
+      <h2 className="text-2xl">Decision</h2>
       <p role="alert" className="text-alert empty:hidden">
         {invalid ?? mutation.error?.message}
       </p>

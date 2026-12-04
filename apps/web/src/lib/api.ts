@@ -1,5 +1,14 @@
 import 'server-only';
-import type { CategoryList, DistrictList, RegisterVendorInput, SessionUser } from '@pbm/shared';
+import type {
+  CategoryList,
+  DateCheck,
+  DistrictList,
+  ListingPage,
+  PublicPackageDetail,
+  PublicVendor,
+  RegisterVendorInput,
+  SessionUser,
+} from '@pbm/shared';
 
 export function apiUrl(path: string): string {
   const base = process.env.API_URL;
@@ -46,4 +55,35 @@ export function requestVendorRegistration(input: RegisterVendorInput): Promise<R
     body: JSON.stringify(input),
     cache: 'no-store',
   });
+}
+
+/** A public read. Answers null on 404 so the page can show its own not-found. */
+async function readPublic<T>(path: string): Promise<T | null> {
+  const response = await fetch(apiUrl(path), { cache: 'no-store' });
+  if (response.status === 404) return null;
+  if (!response.ok) throw new Error(`Request for ${path} failed with ${response.status}`);
+  return (await response.json()) as T;
+}
+
+export function fetchListing(category: string, query: URLSearchParams) {
+  const search = query.size > 0 ? `?${query.toString()}` : '';
+  return readPublic<ListingPage>(
+    `/v1/marketplace/categories/${encodeURIComponent(category)}/vendors${search}`,
+  );
+}
+
+export function fetchPublicVendor(slug: string) {
+  return readPublic<PublicVendor>(`/v1/marketplace/vendors/${encodeURIComponent(slug)}`);
+}
+
+export function fetchPublicPackage(slug: string, id: string) {
+  return readPublic<PublicPackageDetail>(
+    `/v1/marketplace/vendors/${encodeURIComponent(slug)}/packages/${encodeURIComponent(id)}`,
+  );
+}
+
+export function checkDate(slug: string, date: string) {
+  return readPublic<DateCheck>(
+    `/v1/marketplace/vendors/${encodeURIComponent(slug)}/dates/${encodeURIComponent(date)}`,
+  );
 }

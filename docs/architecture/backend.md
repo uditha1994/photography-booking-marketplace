@@ -10,7 +10,7 @@ PostgreSQL.
 | `identity` | Users, passwords, tokens, roles | Week 1 |
 | `catalog` | Vendor types, categories, districts | Week 1 |
 | `admin` | Feature flags, admin-only reads across modules | Week 1, grows |
-| `vendors` | Vendor profile, verification, portfolio, shortlist | Week 2 |
+| `vendors` | Vendor profile, verification, portfolio, shortlist, public marketplace reads | Week 2, 4 |
 | `packages` | Packages and attribute validation | Week 3 |
 | `availability` | Blocked dates | Week 3 |
 | `bookings` | Booking, status history, deposit record, disputes | Week 5 |
@@ -65,6 +65,57 @@ from code in `packages/shared`, the requirement comes from data.
 
 Adding a service means seeding a vendor type and its categories and writing one
 attribute set. No table changes.
+
+## Packages, minimum prices and availability
+
+A package belongs to a service, such as Birthday, under a category, such as Family
+and celebration. Only an approved vendor can write packages or block days.
+
+| Endpoint | Does |
+| --- | --- |
+| `GET /v1/vendor/package-options` | Open services the vendor can sell, with each one's minimum price and required attributes |
+| `GET`, `POST /v1/vendor/packages`, `PUT /v1/vendor/packages/:id` | List, create and change the vendor's own packages. New ones are drafts |
+| `POST /v1/vendor/packages/:id/publish`, `.../archive` | Show it to clients, or take it down |
+| `GET /v1/vendor/availability?from&to` | Blocked and booked days, three months by default, at most 400 days |
+| `PUT`, `DELETE /v1/vendor/availability/:date` | Block or free a day, from today to two years ahead |
+| `GET /v1/admin/categories`, `PATCH /v1/admin/categories/:id` | Open or close a category or service and set its minimum price, recorded in the audit log |
+
+- Saving and publishing both check the current rules: the service and its
+  category are open, the category takes packages rather than quotes only, the
+  price is at least the minimum, the deposit is at most the price, and the
+  attributes match the set and the service's required list. A minimum raised
+  after a draft was saved stops that draft from being published.
+- A service's own minimum wins over its category's. No minimum means none.
+- Dates are calendar days in Sri Lanka (`Asia/Colombo`). A day with a confirmed
+  booking cannot be freed; the unique key on vendor and date keeps two bookings
+  off one day.
+
+## Public marketplace
+
+Open to signed-out visitors under `/v1/marketplace`. Responses never carry an email
+address or phone number.
+
+| Endpoint | Does |
+| --- | --- |
+| `GET /categories/:slug/vendors` | Approved vendors with a published package in the category. Filters: `district` (base or served), `date` (not blocked or booked), `service`, `language`, `femaleLed`, `drone`. Sort: `relevance` by default, `price-low`, `price-high`. Twelve a page |
+| `GET /vendors/:slug` | Profile, portfolio and published packages |
+| `GET /vendors/:slug/packages/:id` | One published package |
+| `GET /vendors/:slug/dates/:date` | Whether the vendor is free that day |
+
+A listing card carries a `PackageSpread`: one package by name and price, or the
+range across several. Never a lone lowest price. `spreadPackages` in
+`packages/shared` is the one place that rule is written.
+
+Relevance counts the vendor's packages in the category, then how recently they
+changed. Reviews and completed bookings join it in week 7. Filtering and sorting
+happen in one query and in memory, which is fine for hundreds of vendors; the
+proposal's search engine waits until a measurement says otherwise.
+
+These reads join the vendor, package and availability tables. They only read, so
+the rule that a module writes only its own tables still holds.
+
+Signed-in clients keep a shortlist: `GET /v1/shortlist`, `PUT` and `DELETE
+/v1/shortlist/:slug`.
 
 ## Vendor application
 

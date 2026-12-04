@@ -1,91 +1,114 @@
-import type { ApplicationStep, VendorApplication } from '@pbm/shared';
+import type { VendorApplication } from '@pbm/shared';
 import { MIN_PORTFOLIO_ITEMS } from '@pbm/shared';
+import { type StatusTone, StatusPill, Steps, Tilt } from '@pbm/ui';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { ActionForm } from '@/components/action-form';
+import { PageHeading } from '@/components/page-heading';
 import { requireRole } from '@/lib/session';
 import { canSubmit, fetchApplication } from '@/lib/vendor-api';
 import { submitApplication } from './actions';
 
-export const metadata: Metadata = { title: 'Your application' };
+export const metadata: Metadata = { title: 'Your studio' };
 
-const steps: { href: string; title: string; needs: string; keys: ApplicationStep[] }[] = [
-  {
-    href: '/vendor/profile',
-    title: 'Profile',
-    needs: 'Your name, where you work and what you offer',
-    keys: ['PROFILE'],
-  },
-  {
-    href: '/vendor/portfolio',
-    title: 'Portfolio',
-    needs: `At least ${MIN_PORTFOLIO_ITEMS} photos`,
-    keys: ['PORTFOLIO'],
-  },
-  {
-    href: '/vendor/verification',
-    title: 'Identity',
-    needs: 'A photo of your ID and a selfie',
-    keys: ['ID_DOCUMENT', 'SELFIE'],
-  },
-];
-
-const statusText: Record<VendorApplication['status'], { title: string; text: string }> = {
+const statusText: Record<
+  VendorApplication['status'],
+  { label: string; tone: StatusTone; text: string }
+> = {
   DRAFT: {
-    title: 'Your application',
+    label: 'Not sent',
+    tone: 'neutral',
     text: 'Finish these three steps, then send your application for review.',
   },
   PENDING_REVIEW: {
-    title: 'Your application is under review',
-    text: 'You cannot change it until we have decided.',
+    label: 'Under review',
+    tone: 'waiting',
+    text: 'We are reviewing your application. You cannot change it until we have decided.',
   },
   REJECTED: {
-    title: 'Your application needs changes',
+    label: 'Needs changes',
+    tone: 'stopped',
     text: 'Make the changes below and send it again.',
   },
-  APPROVED: { title: 'Your application is approved', text: 'You can still update your profile.' },
-  SUSPENDED: { title: 'Your account is suspended', text: 'Your profile is not shown to clients.' },
+  APPROVED: { label: 'Approved', tone: 'done', text: 'You can still update your profile.' },
+  SUSPENDED: {
+    label: 'Suspended',
+    tone: 'stopped',
+    text: 'Your profile is not shown to clients.',
+  },
 };
 
 export default async function VendorPage() {
   await requireRole('VENDOR');
   const application = await fetchApplication();
-  const { title, text } = statusText[application.status];
+  const { label, tone, text } = statusText[application.status];
+  const missing = new Set(application.missing);
 
   return (
     <>
-      <h1 className="text-4xl font-bold">{title}</h1>
-      <p>{text}</p>
+      <PageHeading title="Your studio" status={<StatusPill tone={tone}>{label}</StatusPill>}>
+        {text}
+      </PageHeading>
       {application.rejectionReason && (
-        <div className="bg-marigold p-5">
-          <h2 className="text-xl font-bold">What to change</h2>
+        <section className="rounded-panel bg-lotus p-5">
+          <h2 className="text-2xl">What to change</h2>
           <p className="whitespace-pre-line">{application.rejectionReason}</p>
-        </div>
+        </section>
       )}
-      <ul className="border-t border-line">
-        {steps.map((step) => {
-          const done = !step.keys.some((key) => application.missing.includes(key));
-          return (
-            <li
-              key={step.href}
-              className="flex items-baseline justify-between gap-4 border-b border-line py-4"
-            >
-              <div>
-                <Link
-                  href={step.href}
-                  className="text-lg font-semibold underline underline-offset-4"
-                >
-                  {step.title}
-                </Link>
-                <p className="text-ink-soft">{step.needs}</p>
-              </div>
-              <span className="whitespace-nowrap font-semibold">{done ? 'Done' : 'To do'}</span>
+      {application.status === 'APPROVED' && (
+        <ul className="grid gap-5 sm:grid-cols-2" style={{ perspective: '1200px' }}>
+          {[
+            {
+              href: '/vendor/packages',
+              title: 'Packages',
+              text: 'Write what clients can book, with every inclusion stated.',
+            },
+            {
+              href: '/vendor/calendar',
+              title: 'Calendar',
+              text: 'Block the days you are not free.',
+            },
+          ].map((card) => (
+            <li key={card.href}>
+              <Tilt className="on-night night-glow h-full rounded-hero p-6 shadow-lift">
+                <h2 className="text-4xl">
+                  <Link
+                    href={card.href}
+                    className="text-paper no-underline after:absolute after:inset-0"
+                  >
+                    {card.title}
+                  </Link>
+                </h2>
+                <p className="mt-2 text-paper/85">{card.text}</p>
+              </Tilt>
             </li>
-          );
-        })}
-      </ul>
+          ))}
+        </ul>
+      )}
+      <Steps
+        steps={[
+          {
+            key: 'profile',
+            title: <Link href="/vendor/profile">Profile</Link>,
+            detail: 'Your name, where you work and what you offer',
+            done: !missing.has('PROFILE'),
+          },
+          {
+            key: 'portfolio',
+            title: <Link href="/vendor/portfolio">Portfolio</Link>,
+            detail: `At least ${MIN_PORTFOLIO_ITEMS} of your own photos`,
+            done: !missing.has('PORTFOLIO'),
+          },
+          {
+            key: 'identity',
+            title: <Link href="/vendor/verification">Identity</Link>,
+            detail: 'A photo of your ID and a selfie',
+            done: !missing.has('ID_DOCUMENT') && !missing.has('SELFIE'),
+          },
+        ]}
+      />
       {canSubmit(application) &&
-        (application.missing.length === 0 ? (
+        (missing.size === 0 ? (
           <ActionForm
             action={submitApplication}
             submitLabel="Send for review"

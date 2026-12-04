@@ -3,6 +3,7 @@ import type { Metadata } from 'next';
 import { ActionForm } from '@/components/action-form';
 import { BackToApplication } from '@/components/back-to-application';
 import { Field } from '@/components/field';
+import { PageHeading } from '@/components/page-heading';
 import { requireRole } from '@/lib/session';
 import { canSubmit, fetchApplication } from '@/lib/vendor-api';
 import { addDocument } from '../actions';
@@ -25,14 +26,16 @@ export default async function VerificationPage() {
   return (
     <>
       <BackToApplication />
-      <h1 className="text-4xl font-bold">Identity</h1>
-      <p>Only our review team can open these. Clients never see them.</p>
+      <PageHeading title="Identity" />
+      <p className="text-lg text-ink-soft">
+        Only our review team can open these. Clients never see them.
+      </p>
       {canSubmit(application) ? (
         documents.map(({ kind, title, hint }) => {
           const added = !application.missing.includes(kind);
           return (
-            <section key={kind} className="space-y-4 border-t border-line pt-6">
-              <h2 className="text-2xl font-bold">{title}</h2>
+            <section key={kind} className="panel space-y-4 p-5 sm:p-8">
+              <h2 className="text-2xl">{title}</h2>
               {added && <p>Added. Upload another to replace it.</p>}
               <ActionForm
                 action={addDocument.bind(null, kind)}

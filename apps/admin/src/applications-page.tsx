@@ -15,16 +15,16 @@ export function ApplicationsPage() {
 
   return (
     <section className="space-y-4">
-      <h1 className="text-4xl font-bold">Vendor applications</h1>
+      <h1 className="text-5xl">Vendor applications</h1>
       {list.isPending && <p>Loading</p>}
       {list.isError && <p role="alert">{list.error.message}</p>}
       {list.isSuccess && items.length === 0 && <p>No applications are waiting.</p>}
       {items.length > 0 && (
-        <ul className="border-t border-line">
+        <ul className="panel divide-y divide-line px-5">
           {items.map((item) => (
             <li
               key={item.vendorId}
-              className="flex flex-wrap items-baseline justify-between gap-x-4 border-b border-line py-4"
+              className="flex flex-wrap items-baseline justify-between gap-x-4 py-4"
             >
               <div>
                 <Link

@@ -51,3 +51,24 @@ export function buildAttributesSchema(setKey: string, requiredKeys: readonly str
     ),
   );
 }
+
+export type AttributeField =
+  | { kind: 'number'; label: string; step: number; min: number; max: number }
+  | { kind: 'boolean'; label: string };
+
+/** How each attribute is asked for and shown. Keys match the set they describe. */
+export const attributeFields = {
+  photography: {
+    hours: { kind: 'number', label: 'Hours of coverage', step: 0.5, min: 0.5, max: 72 },
+    shooters: { kind: 'number', label: 'Photographers', step: 1, min: 1, max: 20 },
+    editedImages: { kind: 'number', label: 'Edited images', step: 1, min: 0, max: 5000 },
+    rawDelivery: { kind: 'boolean', label: 'Raw files included' },
+    albumIncluded: { kind: 'boolean', label: 'Printed album included' },
+    droneIncluded: { kind: 'boolean', label: 'Drone photos included' },
+    videoIncluded: { kind: 'boolean', label: 'Video included' },
+    travelRadiusKm: { kind: 'number', label: 'Travel included, km', step: 1, min: 0, max: 500 },
+    turnaroundDays: { kind: 'number', label: 'Delivered within, days', step: 1, min: 1, max: 365 },
+  },
+} as const satisfies {
+  [Set in AttributeSetKey]: Record<keyof (typeof attributeSets)[Set], AttributeField>;
+};

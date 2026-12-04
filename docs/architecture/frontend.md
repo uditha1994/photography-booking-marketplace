@@ -20,7 +20,7 @@ src/
     (public)/        home, category and district pages, vendor profile, package
     (auth)/sign-in/
     account/         client dashboard
-    vendor/          vendor dashboard
+    vendor/          studio: application, packages with live ticket preview, calendar
     api/auth/        Auth.js route
   lib/               API client, session helpers
   components/        components used only by this application
@@ -33,27 +33,34 @@ src/
 - `account` and `vendor` layouts check the role on the server. The API checks it
   again on every request, and that second check is the one that counts.
 
-### Public routes, planned
+### Public routes
 
 | Route | Purpose | Week |
 | --- | --- | --- |
-| `/` | Home with category entry points | 1 |
-| `/[category]` | Category page | 4 |
-| `/[category]/[district]` | Category in a district | 4 |
-| `/photographers/[slug]` | Vendor profile | 4 |
+| `/` | Home with the find form and category entry points | 1, 4 |
+| `/find` | Turns the find form into a category and district address | 4 |
+| `/[category]` | Category page with filters | 4 |
+| `/[category]/[district]` | Category in a district, the address search engines index | 4 |
+| `/photographers/[slug]` | Vendor profile, date check, packages, portfolio | 4 |
 | `/photographers/[slug]/packages/[id]` | Package with the full inclusion list | 4 |
 | `/how-it-works`, `/terms`, `/refunds` | Information pages | 7 |
+
+Filters and the date check are plain GET forms, so search works without
+JavaScript and every result has an address that can be shared.
 
 ## apps/admin
 
 React, Vite, React Router and TanStack Query. It talks to the API directly from
-the browser with an HttpOnly cookie, so no token is readable by script.
+the browser with an HttpOnly cookie, so no token is readable by script. Sections:
+vendor applications, categories (open or closed, minimum prices) and feature
+flags.
 
 ## packages/ui
 
 Small components in the shadcn/ui style, written with Tailwind and used by both
 applications. A component moves here when both applications need it, not before.
-Colours and type are tokens in `packages/ui/src/theme.css`.
+Colours, type, depth and motion are tokens in `packages/ui/src/theme.css`. See
+[the design system](../design/README.md) before adding a screen.
 
 ## Rules
 

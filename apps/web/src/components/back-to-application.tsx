@@ -3,9 +3,7 @@ import Link from 'next/link';
 export function BackToApplication() {
   return (
     <p>
-      <Link href="/vendor" className="underline underline-offset-4">
-        Back to your application
-      </Link>
+      <Link href="/vendor">Back to your studio</Link>
     </p>
   );
 }
