@@ -113,7 +113,7 @@ export class NotificationsService implements OnApplicationBootstrap, OnModuleDes
       WHERE "id" IN (
         SELECT "id" FROM "EmailOutbox"
         WHERE "status" = 'PENDING' AND "nextAttemptAt" <= ${now}
-        ORDER BY "nextAttemptAt"
+        ORDER BY "nextAttemptAt", "createdAt"
         LIMIT ${BATCH}
         FOR UPDATE SKIP LOCKED
       )

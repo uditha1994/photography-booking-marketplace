@@ -139,23 +139,34 @@ describe('email notifications', () => {
   it('emails the other side at each step of a booking', async () => {
     const reference = await f.bookingAt('CONFIRMED');
     expect(await outbox.drain()).toBe(4);
-    const vendorMail = sentTo('vendor@example.test').map((item) => item.subject);
-    const clientMail = sentTo('nadee@example.test').map((item) => item.subject);
-    expect(vendorMail).toEqual([
-      expect.stringContaining('New request'),
-      expect.stringContaining('sent a deposit slip'),
-    ]);
-    expect(clientMail).toEqual([
-      expect.stringContaining('accepted your booking'),
-      expect.stringContaining('Confirmed: Demo Studio'),
-    ]);
-    const confirmed = sentTo('nadee@example.test')[1]!;
+    // Rows written in the same millisecond may go out in either order, so check
+    // which emails each side got rather than their order.
+    const subjects = (email: string) => sentTo(email).map((item) => item.subject);
+    expect(subjects('vendor@example.test')).toHaveLength(2);
+    expect(subjects('vendor@example.test')).toEqual(
+      expect.arrayContaining([
+        expect.stringContaining('New request'),
+        expect.stringContaining('sent a deposit slip'),
+      ]),
+    );
+    expect(subjects('nadee@example.test')).toHaveLength(2);
+    expect(subjects('nadee@example.test')).toEqual(
+      expect.arrayContaining([
+        expect.stringContaining('accepted your booking'),
+        expect.stringContaining('Confirmed: Demo Studio'),
+      ]),
+    );
+    const confirmed = sentTo('nadee@example.test').find((item) =>
+      item.subject.startsWith('Confirmed:'),
+    )!;
     expect(confirmed.text).toContain(`/account/bookings/${reference}`);
     expect(confirmed.html).toContain(`/account/bookings/${reference}`);
 
+    mailer.sent.length = 0;
     await f.act(reference, 'cancel', 'CONFIRMED', f.client).expect(200);
     await outbox.drain();
-    expect(sentTo('vendor@example.test').at(-1)!.text).toContain('Nadee Perera cancelled');
+    expect(sentTo('vendor@example.test')).toHaveLength(1);
+    expect(sentTo('vendor@example.test')[0]!.text).toContain('Nadee Perera cancelled');
   });
 
   it('tells the client when a request expires unanswered', async () => {
