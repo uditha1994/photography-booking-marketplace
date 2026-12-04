@@ -5,8 +5,11 @@ import {
   BookingRequestInput,
   BookingStatus,
   type BookingDetail,
+  DisputeInput,
   IsoDate,
   MessageInput,
+  ReviewInput,
+  ReviewReplyInput,
 } from '@pbm/shared';
 import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
@@ -101,6 +104,43 @@ export async function sendMessage(reference: string, form: FormData): Promise<Ac
   if (!input.success) return invalid(input.error);
   const result = await toResult(
     await bookingsApi(`/${Reference.parse(reference)}/messages`, json(input.data)),
+  );
+  if (result.ok) refresh(reference);
+  return result;
+}
+
+/** The client's stars and words on a completed booking. */
+export async function writeReview(reference: string, form: FormData): Promise<ActionResult> {
+  const comment = form.get('comment');
+  const input = ReviewInput.safeParse({
+    rating: form.get('rating') ?? undefined,
+    comment: typeof comment === 'string' && comment.trim() ? comment : undefined,
+  });
+  if (!input.success) return invalid(input.error);
+  const result = await toResult(
+    await bookingsApi(`/${Reference.parse(reference)}/review`, json(input.data)),
+  );
+  if (result.ok) refresh(reference);
+  return result;
+}
+
+/** The vendor's one public answer to a review. */
+export async function replyToReview(reference: string, form: FormData): Promise<ActionResult> {
+  const input = ReviewReplyInput.safeParse({ body: form.get('body') });
+  if (!input.success) return invalid(input.error);
+  const result = await toResult(
+    await bookingsApi(`/${Reference.parse(reference)}/review/reply`, json(input.data)),
+  );
+  if (result.ok) refresh(reference);
+  return result;
+}
+
+/** A report to the marketplace about something wrong with the booking. */
+export async function reportProblem(reference: string, form: FormData): Promise<ActionResult> {
+  const input = DisputeInput.safeParse(Object.fromEntries(form));
+  if (!input.success) return invalid(input.error);
+  const result = await toResult(
+    await bookingsApi(`/${Reference.parse(reference)}/disputes`, json(input.data)),
   );
   if (result.ok) refresh(reference);
   return result;

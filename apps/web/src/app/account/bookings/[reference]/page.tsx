@@ -7,7 +7,7 @@ import { changeBooking, sendDepositSlip } from '@/app/bookings/actions';
 import { ActionForm } from '@/components/action-form';
 import { BookingView } from '@/components/booking-view';
 import { Field } from '@/components/field';
-import { fetchBooking, fetchThread } from '@/lib/bookings-api';
+import { fetchBooking, fetchReview, fetchThread } from '@/lib/bookings-api';
 import { moment } from '@/lib/dates';
 import { requireRole } from '@/lib/session';
 
@@ -21,7 +21,10 @@ export default async function ClientBookingPage({
   await requireRole('CLIENT');
   const booking = await fetchBooking((await params).reference);
   if (!booking) notFound();
-  const thread = await fetchThread(booking.reference);
+  const [thread, review] = await Promise.all([
+    fetchThread(booking.reference),
+    fetchReview(booking.reference),
+  ]);
   const { reference, status, vendor } = booking;
   const cancel = changeBooking.bind(null, reference, 'cancel', status);
 
@@ -33,6 +36,7 @@ export default async function ClientBookingPage({
       <BookingView
         booking={booking}
         thread={thread}
+        review={review}
         next={
           <>
             {status === 'REQUESTED' && (
@@ -115,7 +119,12 @@ export default async function ClientBookingPage({
                 No answer came in time. <Link href="/#categories">Find another photographer</Link>.
               </p>
             )}
-            {status === 'COMPLETED' && <p>This booking is complete.</p>}
+            {status === 'COMPLETED' && (
+              <p>
+                This booking is complete.{' '}
+                {review.canWrite && <a href="#review">Write a review of {vendor.displayName}</a>}
+              </p>
+            )}
             {status === 'CANCELLED' && <p>This booking was cancelled.</p>}
             {booking.actions.includes('cancel') && (
               <details className="border-t border-line pt-4">

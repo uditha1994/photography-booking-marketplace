@@ -5,14 +5,17 @@ import { cookies } from 'next/headers';
 import type { ReactNode } from 'react';
 import { SiteFooter } from '@/components/site-footer';
 import { SiteHeader } from '@/components/site-header';
+import { siteOrigin } from '@/lib/site';
 import './globals.css';
 
 export const metadata: Metadata = {
+  metadataBase: siteOrigin(),
   title: {
     default: `${BRAND.name}: book a photographer in Sri Lanka`,
     template: `%s | ${BRAND.name}`,
   },
   description: BRAND.description,
+  openGraph: { siteName: BRAND.name, locale: 'en_LK', type: 'website' },
 };
 
 /** A scheme picked with the ThemeSwitch, or the system's when nobody picked one. */

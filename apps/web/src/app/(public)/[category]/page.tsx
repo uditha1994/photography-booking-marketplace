@@ -12,6 +12,7 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
     ? {
         title: `${name} photographers in Sri Lanka`,
         description: `Compare ${name.toLowerCase()} photography packages that state hours, images and delivery.`,
+        alternates: { canonical: `/${category}` },
       }
     : {};
 }

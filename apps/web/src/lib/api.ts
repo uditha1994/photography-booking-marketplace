@@ -4,10 +4,12 @@ import type {
   DateCheck,
   DistrictList,
   ListingPage,
+  PublicFlags,
   PublicPackageDetail,
   PublicVendor,
   RegisterVendorInput,
   SessionUser,
+  SitemapVendors,
 } from '@pbm/shared';
 
 export function apiUrl(path: string): string {
@@ -89,4 +91,17 @@ export function checkDate(slug: string, date: string) {
   return readPublic<DateCheck>(
     `/v1/marketplace/vendors/${encodeURIComponent(slug)}/dates/${encodeURIComponent(date)}`,
   );
+}
+
+/** Switches the public site reads. A failure counts as everything off. */
+export async function fetchFlags(): Promise<PublicFlags> {
+  const response = await fetch(apiUrl('/v1/flags'), { cache: 'no-store' }).catch(() => null);
+  if (!response?.ok) return { clientBookingsOpen: false };
+  return (await response.json()) as PublicFlags;
+}
+
+export async function fetchSitemapVendors(): Promise<SitemapVendors> {
+  const response = await fetch(apiUrl('/v1/marketplace/sitemap'), { next: { revalidate: 3600 } });
+  if (!response.ok) throw new Error(`Sitemap request failed with ${response.status}`);
+  return (await response.json()) as SitemapVendors;
 }
