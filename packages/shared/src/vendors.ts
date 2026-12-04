@@ -51,6 +51,8 @@ export type ApplicationStep = z.infer<typeof ApplicationStep>;
 export const VendorApplication = z.object({
   status: VendorStatus,
   rejectionReason: z.string().nullable(),
+  /** Why the vendor was suspended, while they are. */
+  statusReason: z.string().nullable(),
   profile: VendorProfile.nullable(),
   portfolio: z.array(PortfolioItem),
   missing: z.array(ApplicationStep),
@@ -83,6 +85,8 @@ export type ApplicationList = z.infer<typeof ApplicationList>;
 export const ApplicationDetail = z.object({
   vendorId: z.uuid(),
   status: VendorStatus,
+  slug: z.string(),
+  statusReason: z.string().nullable(),
   owner: z.object({ name: z.string(), email: z.string(), phone: z.string().nullable() }),
   profile: VendorProfile,
   portfolio: z.array(PortfolioItem),
@@ -106,3 +110,31 @@ export const ApplicationDecision = z.discriminatedUnion('decision', [
   }),
 ]);
 export type ApplicationDecision = z.infer<typeof ApplicationDecision>;
+
+/** Suspending takes a vendor off the marketplace. Reinstating puts them back. */
+export const VendorStatusChange = z.discriminatedUnion('action', [
+  z.object({
+    action: z.literal('SUSPEND'),
+    reason: z.string().trim().min(10, 'Give a reason the vendor can read').max(1000),
+  }),
+  z.object({ action: z.literal('REINSTATE') }),
+]);
+export type VendorStatusChange = z.infer<typeof VendorStatusChange>;
+
+export const AdminVendorQuery = z.object({ status: VendorStatus.default('APPROVED') });
+export type AdminVendorQuery = z.infer<typeof AdminVendorQuery>;
+
+export const AdminVendorList = z.object({
+  items: z.array(
+    z.object({
+      vendorId: z.uuid(),
+      slug: z.string(),
+      displayName: z.string(),
+      status: VendorStatus,
+      district: z.string(),
+      statusReason: z.string().nullable(),
+      publishedPackages: z.number().int(),
+    }),
+  ),
+});
+export type AdminVendorList = z.infer<typeof AdminVendorList>;

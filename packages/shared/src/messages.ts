@@ -78,19 +78,22 @@ function looksLikePhone(match: string): boolean {
  * usual ways of spelling them out to get past a filter. Used by the API on every
  * message read before confirmation, and by the message box to warn as people type.
  */
-export function maskContactDetails(text: string): { text: string; masked: boolean } {
+export function maskContactDetails(
+  text: string,
+  placeholder: string = CONTACT_PLACEHOLDER,
+): { text: string; masked: boolean } {
   let masked = false;
   let result = text;
   for (const pattern of patterns) {
     result = result.replace(pattern, () => {
       masked = true;
-      return CONTACT_PLACEHOLDER;
+      return placeholder;
     });
   }
   result = result.replace(DIGIT_RUN, (match) => {
     if (!looksLikePhone(match)) return match;
     masked = true;
-    return CONTACT_PLACEHOLDER;
+    return placeholder;
   });
   return { text: result, masked };
 }
