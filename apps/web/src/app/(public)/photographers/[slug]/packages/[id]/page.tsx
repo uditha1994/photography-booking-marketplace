@@ -55,7 +55,7 @@ export default async function PackagePage({
         <section className="panel p-5 sm:p-7">
           <DateCheckForm result={dateCheck} />
         </section>
-        <section className="space-y-2 rounded-panel bg-sapphire-soft p-5">
+        <section className="space-y-2 rounded-panel bg-accent-soft p-5">
           <h2 className="text-2xl">How booking works</h2>
           <p>
             You send a request for a date. The photographer answers within a day. The date is yours

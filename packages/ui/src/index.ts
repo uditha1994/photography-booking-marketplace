@@ -1,10 +1,12 @@
 export { Button, buttonVariants } from './button';
 export { cn } from './cn';
 export { controlClass, Input, Textarea } from './input';
-export { ApertureMark, Logo } from './logo';
+export { Logo, ViewfinderMark } from './logo';
 export { Panel } from './panel';
 export { PrintStack } from './print-stack';
 export { SignInFields } from './sign-in-fields';
 export { type StatusTone, StatusPill } from './status-pill';
 export { type Step, Steps } from './steps';
 export { Tilt } from './tilt';
+export { THEME_COOKIE } from './theme-cookie';
+export { ThemeSwitch } from './theme-switch';

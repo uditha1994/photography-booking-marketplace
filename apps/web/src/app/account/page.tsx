@@ -28,13 +28,11 @@ export default async function AccountPage() {
         ) : (
           <ul className="grid gap-5 md:grid-cols-2">
             {items.map((item) => (
-              <li key={item.slug} className="on-night night-glow space-y-3 rounded-hero p-6">
+              <li key={item.slug} className="on-stage film-edge space-y-3 rounded-hero p-6">
                 <h3 className="text-3xl">
-                  <Link href={`/photographers/${item.slug}`} className="text-paper">
-                    {item.displayName}
-                  </Link>
+                  <Link href={`/photographers/${item.slug}`}>{item.displayName}</Link>
                 </h3>
-                <p className="text-paper/80">
+                <p className="text-ink-soft">
                   {item.baseDistrict}.{' '}
                   {item.packageCount === 1 ? '1 package' : `${item.packageCount} packages`}:{' '}
                   {item.services.join(', ')}

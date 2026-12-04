@@ -49,13 +49,13 @@ export default async function VendorProfilePage({
 
   return (
     <div className="space-y-14 pt-8">
-      <header className="on-night night-glow grid gap-8 rounded-hero px-6 py-10 sm:px-10 lg:grid-cols-[1.4fr_1fr] lg:items-end">
+      <header className="on-stage film-edge grid gap-8 rounded-hero px-6 py-10 sm:px-10 lg:grid-cols-[1.4fr_1fr] lg:items-end">
         <div className="space-y-4">
-          <p className="text-paper/80">
+          <p className="text-ink-soft">
             {vendor.vendorType.labelSingular} based in {vendor.baseDistrict.name}
           </p>
           <h1 className="text-6xl sm:text-7xl">{vendor.displayName}</h1>
-          <p className="max-w-prose whitespace-pre-line text-paper/85">{vendor.bio}</p>
+          <p className="max-w-prose whitespace-pre-line text-ink-soft">{vendor.bio}</p>
           <VendorFacts {...vendor} />
         </div>
         <div className="space-y-4">
@@ -63,12 +63,10 @@ export default async function VendorProfilePage({
             <ShortlistButton slug={vendor.slug} saved={saved} />
           ) : !user ? (
             <p>
-              <Link href="/sign-in" className="text-paper">
-                Sign in to save to your shortlist
-              </Link>
+              <Link href="/sign-in">Sign in to save to your shortlist</Link>
             </p>
           ) : null}
-          <p className="text-sm text-paper/80">
+          <p className="text-sm text-ink-soft">
             Works in {areas.map((area) => area.name).join(', ')}
             {vendor.travelRadiusKm > 0 ? `, and up to ${vendor.travelRadiusKm} km away` : ''}.
           </p>

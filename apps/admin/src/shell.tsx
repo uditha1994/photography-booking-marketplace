@@ -1,5 +1,5 @@
 import { BRAND } from '@pbm/shared';
-import { Button, Logo } from '@pbm/ui';
+import { Button, Logo, ThemeSwitch } from '@pbm/ui';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { NavLink, Outlet } from 'react-router';
 import { fetchMe, signOut } from './api';
@@ -36,12 +36,13 @@ export function Shell() {
 
   return (
     <div className="min-h-dvh lg:grid lg:grid-cols-[16rem_1fr]">
-      <aside className="on-night night-glow flex flex-col gap-6 p-4 lg:sticky lg:top-0 lg:h-dvh lg:p-6">
+      <aside className="on-stage flex flex-col gap-6 p-4 lg:sticky lg:top-0 lg:h-dvh lg:p-6">
         <div className="flex flex-wrap items-center justify-between gap-3 lg:block">
           <p className="flex items-baseline gap-2">
             <Logo name={BRAND.name} />
-            <span className="text-paper/70">Admin</span>
+            <span className="text-ink-soft">Admin</span>
           </p>
+          <ThemeSwitch className="lg:mt-4" />
         </div>
         <nav aria-label="Sections">
           <ul className="flex flex-wrap gap-1 lg:flex-col">
@@ -50,7 +51,7 @@ export function Shell() {
                 <NavLink
                   to={to}
                   end={to === '/'}
-                  className="block rounded-control px-3 py-2 text-paper/80 no-underline hover:bg-white/10 hover:text-paper aria-[current=page]:bg-paper aria-[current=page]:font-semibold aria-[current=page]:text-night"
+                  className="block rounded-control px-3 py-2 text-ink-soft no-underline hover:bg-sunk hover:text-ink aria-[current=page]:bg-accent aria-[current=page]:font-semibold aria-[current=page]:text-accent-ink"
                 >
                   {label}
                 </NavLink>
@@ -59,8 +60,8 @@ export function Shell() {
           </ul>
         </nav>
         <div className="mt-auto hidden space-y-3 lg:block">
-          <p className="text-paper/80">{me.data.name}</p>
-          <Button variant="light" disabled={leave.isPending} onClick={() => leave.mutate()}>
+          <p className="text-ink-soft">{me.data.name}</p>
+          <Button variant="quiet" disabled={leave.isPending} onClick={() => leave.mutate()}>
             Sign out
           </Button>
         </div>

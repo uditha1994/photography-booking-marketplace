@@ -18,7 +18,7 @@ export function Steps({ steps, className }: { steps: Step[]; className?: string 
             aria-hidden="true"
             className={cn(
               'grid size-10 shrink-0 place-items-center rounded-full font-display text-xl font-bold',
-              step.done ? 'bg-tea text-white' : 'bg-sapphire-soft text-sapphire-deep',
+              step.done ? 'bg-tea text-canvas' : 'bg-accent-soft text-accent-text',
             )}
           >
             {step.done ? '✓' : index + 1}

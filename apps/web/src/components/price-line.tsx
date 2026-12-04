@@ -9,7 +9,7 @@ export function PriceLine({ spread }: { spread: PackageSpread }) {
     return (
       <p>
         <span className="block text-sm text-ink-soft">{spread.title}</span>
-        <span className="font-display text-2xl font-bold text-sapphire">
+        <span className="font-display text-2xl font-bold text-ink">
           {formatRupees(spread.priceCents)}
         </span>
       </p>
@@ -18,7 +18,7 @@ export function PriceLine({ spread }: { spread: PackageSpread }) {
   return (
     <p>
       <span className="block text-sm text-ink-soft">{spread.count} packages</span>
-      <span className="font-display text-2xl font-bold text-sapphire">
+      <span className="font-display text-2xl font-bold text-ink">
         {formatRupees(spread.lowCents)} to {formatRupees(spread.highCents)}
       </span>
     </p>

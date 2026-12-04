@@ -1,5 +1,5 @@
 import type { ListingCard as Card } from '@pbm/shared';
-import { ApertureMark, Tilt } from '@pbm/ui';
+import { ViewfinderMark, Tilt } from '@pbm/ui';
 import Link from 'next/link';
 import { PriceLine } from './price-line';
 import { VendorFacts } from './vendor-facts';
@@ -8,7 +8,7 @@ import { VendorFacts } from './vendor-facts';
 export function ListingCard({ card }: { card: Card }) {
   return (
     <Tilt className="panel flex h-full flex-col overflow-hidden rounded-hero transition-shadow hover:shadow-lift">
-      <div className="aspect-[4/3] bg-night">
+      <div className="on-stage aspect-[4/3]">
         {card.cover ? (
           <img
             src={card.cover.url}
@@ -17,8 +17,8 @@ export function ListingCard({ card }: { card: Card }) {
             className="size-full object-cover"
           />
         ) : (
-          <div className="night-glow grid size-full place-items-center">
-            <ApertureMark className="size-16 text-paper" />
+          <div className="film-edge grid size-full place-items-center">
+            <ViewfinderMark className="size-16 text-ink-soft" />
           </div>
         )}
       </div>

@@ -35,7 +35,7 @@ export default async function PortfolioPage() {
                 src={photo.url}
                 alt={photo.altText}
                 loading="lazy"
-                className="aspect-square w-full rounded-panel bg-sapphire-soft object-cover shadow-panel"
+                className="aspect-square w-full rounded-panel bg-sunk object-cover shadow-panel"
               />
               <p className="text-ink-soft">{photo.category.name}</p>
               {editable && (

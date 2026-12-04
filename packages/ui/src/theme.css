@@ -2,52 +2,100 @@
 @import '@fontsource-variable/noto-sans';
 @import '@fontsource-variable/noto-sans-sinhala';
 
-/* Shotbook: Ceylon gem palette. Read docs/design/README.md before changing a token. */
+/* Shotbook: darkroom palette. Read docs/design/README.md before changing a token. */
 @theme {
   --font-display: 'Gemunu Libre Variable', 'Noto Sans Sinhala Variable', sans-serif;
   --font-sans: 'Noto Sans Variable', 'Noto Sans Sinhala Variable', system-ui, sans-serif;
 
-  --color-night: #0a0f3d;
-  --color-night-soft: #1a2266;
-  --color-sapphire: #2b4bea;
-  --color-sapphire-deep: #1b33b8;
-  --color-sapphire-soft: #e8ecff;
-  --color-padparadscha: #ff8a7a;
-  --color-lotus: #ffe6e1;
-  --color-paper: #f5f7fc;
-  --color-surface: #ffffff;
-  --color-ink: #0e1546;
-  --color-ink-soft: #4b5384;
-  --color-line: #d5daf0;
-  --color-tea: #138a5a;
-  --color-alert: #c21f3a;
+  /* Film-box yellow: actions, selection, the one bright thing on a screen. The same in
+     both schemes. */
+  --color-accent: #f2b705;
+  --color-accent-deep: #b98a00;
+  --color-accent-ink: #1a1612;
 
-  --radius-control: 12px;
-  --radius-panel: 20px;
-  --radius-hero: 28px;
+  --radius-control: 6px;
+  --radius-panel: 10px;
+  --radius-hero: 14px;
 
-  --shadow-panel: 0 1px 2px rgb(14 21 70 / 0.06), 0 8px 24px -12px rgb(14 21 70 / 0.18);
-  --shadow-lift: 0 2px 4px rgb(14 21 70 / 0.08), 0 24px 48px -20px rgb(14 21 70 / 0.35);
-  --shadow-print: 0 2px 6px rgb(10 15 61 / 0.25), 0 30px 60px -24px rgb(10 15 61 / 0.6);
+  --shadow-panel: 0 1px 0 rgb(26 22 18 / 0.06), 0 10px 24px -16px rgb(26 22 18 / 0.35);
+  --shadow-lift: 0 2px 3px rgb(26 22 18 / 0.1), 0 26px 44px -22px rgb(26 22 18 / 0.55);
+  --shadow-print: 0 2px 4px rgb(0 0 0 / 0.3), 0 30px 50px -26px rgb(0 0 0 / 0.75);
 
   --ease-out-soft: cubic-bezier(0.16, 1, 0.3, 1);
 }
 
-:root {
-  --in-oklab: ;
-  --focus: var(--color-sapphire);
+/* Colours that change with the scheme. Utilities read the pair straight from the
+   element (inline), so an element that sets its own color-scheme, like a stage, gets
+   the matching set. */
+@theme inline {
+  --color-canvas: var(--canvas);
+  --color-surface: var(--surface);
+  --color-sunk: var(--sunk);
+  --color-ink: var(--ink);
+  --color-ink-soft: var(--ink-soft);
+  --color-line: var(--line);
+  --color-accent-soft: var(--accent-soft);
+  --color-accent-text: var(--accent-text);
+  --color-signal: var(--signal);
+  --color-signal-soft: var(--signal-soft);
+  --color-tea: var(--tea);
+  --color-alert: var(--alert);
+  --color-alert-soft: var(--alert-soft);
 }
 
-@supports (background: linear-gradient(in oklab, white, black)) {
-  :root {
-    --in-oklab: in oklab;
+/* Each pair is declared again on every stage. Tailwind compiles light-dark() into
+   variables that resolve where they are declared, so declaring them only on the root
+   would fix them to the page's scheme. */
+:root,
+.on-stage {
+  /* Paper and chemistry: a cool grey-white page by day, a warm darkroom by night. */
+  --canvas: light-dark(#ecede8, #1a1714);
+  --surface: light-dark(#fbfbf8, #24201c);
+  --sunk: light-dark(#e1e2db, #2e2924);
+  --ink: light-dark(#1a1612, #eee9e0);
+  --ink-soft: light-dark(#59524a, #b0a698);
+  --line: light-dark(#cdcdc3, #413a32);
+  --accent-soft: light-dark(#f8ebbd, #3b300f);
+  --accent-text: light-dark(#7a5600, #f5c531);
+  /* Safelight red: the dot in the mark and days that are taken. Never for errors. */
+  --signal: light-dark(#b8261a, #ff7a66);
+  --signal-soft: light-dark(#f6dcd5, #42201a);
+  --tea: light-dark(#13784f, #5bc491);
+  --alert: light-dark(#a8241d, #ff8a80);
+  --alert-soft: light-dark(#f8dedb, #45211d);
+}
+
+/* The stage is the dark block that holds heroes and photographs in both themes.
+   Registered as a colour so it resolves against the page's scheme, not the stage's
+   own: a little darker than the page at night, near black by day. */
+@property --stage {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: #14110e;
+}
+
+:root {
+  /* The base stays "light dark" so the site follows the system until someone
+     chooses. The ThemeSwitch writes its choice into the color-scheme meta tag. */
+  color-scheme: light dark;
+  --stage: light-dark(#16130f, #0d0b09);
+  --focus: var(--accent-text);
+  accent-color: var(--color-accent-deep);
+  scrollbar-color: var(--ink-soft) var(--canvas);
+
+  &:has(> head > meta[name='color-scheme'][content='dark']) {
+    color-scheme: dark;
+  }
+
+  &:has(> head > meta[name='color-scheme'][content='light']) {
+    color-scheme: light;
   }
 }
 
 @layer base {
   body {
-    background: var(--color-paper);
-    color: var(--color-ink);
+    background: var(--canvas);
+    color: var(--ink);
     font-family: var(--font-sans);
     line-height: 1.6;
     -webkit-font-smoothing: antialiased;
@@ -72,29 +120,79 @@
     text-decoration-thickness: 2px;
   }
 
+  ::selection {
+    background: var(--color-accent);
+    color: var(--color-accent-ink);
+  }
+
   :where(a, button, input, select, textarea, summary, [tabindex]):focus-visible {
     outline: 3px solid var(--focus);
     outline-offset: 3px;
   }
 }
 
-/* Surfaces that are night-coloured carry their own focus colour and text colour. */
-@utility on-night {
-  --focus: var(--color-padparadscha);
-  background-color: var(--color-night);
-  color: var(--color-paper);
+/* A dark stage in either theme. Its own color-scheme, with the pairs declared again
+   above, makes every token inside it the dark set, so text-ink, panels and buttons
+   just work. Inherited colours are set again, as they only inherit resolved. */
+@utility on-stage {
+  color-scheme: dark;
+  --focus: var(--color-accent);
+  background-color: var(--stage);
+  color: var(--ink);
+  accent-color: var(--color-accent);
 }
 
-/* Light falling on the night surface: sapphire from one side, padparadscha from the other. */
-@utility night-glow {
-  background-image:
-    radial-gradient(60% 70% at 85% 20%, rgb(43 75 234 / 0.55), transparent 70%),
-    radial-gradient(45% 55% at 10% 95%, rgb(255 138 122 / 0.28), transparent 70%);
+/* Film grain and the edge of a strip of negative: sprocket holes along the top and
+   bottom. Drawn with single-colour patterns, no colour wash. */
+@utility film-edge {
+  position: relative;
+  isolation: isolate;
+
+  &::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    border-radius: inherit;
+    pointer-events: none;
+    background:
+      repeating-linear-gradient(90deg, rgb(238 233 224 / 0.16) 0 14px, transparent 14px 30px) top
+        0.65rem left 1.25rem / calc(100% - 2.5rem) 9px no-repeat,
+      repeating-linear-gradient(90deg, rgb(238 233 224 / 0.16) 0 14px, transparent 14px 30px) bottom
+        0.65rem left 1.25rem / calc(100% - 2.5rem) 9px no-repeat,
+      url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 0.09 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23g)'/%3E%3C/svg%3E");
+  }
+}
+
+/* Shows content only when the page, not a stage, renders in that scheme. Used by the
+   ThemeSwitch so its icon is right before any script runs. */
+.ui-when-dark {
+  display: none;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not(:has(> head > meta[name='color-scheme'][content='light'])) {
+    .ui-when-light {
+      display: none;
+    }
+    .ui-when-dark {
+      display: revert;
+    }
+  }
+}
+
+:root:has(> head > meta[name='color-scheme'][content='dark']) {
+  .ui-when-light {
+    display: none;
+  }
+  .ui-when-dark {
+    display: revert;
+  }
 }
 
 @utility panel {
-  background: var(--color-surface);
-  border: 1px solid var(--color-line);
+  background: var(--surface);
+  border: 1px solid var(--line);
   border-radius: var(--radius-panel);
   box-shadow: var(--shadow-panel);
 }
@@ -171,20 +269,15 @@
   position: absolute;
   inset: 0;
   z-index: -1;
-  background: linear-gradient(
-    140deg var(--in-oklab),
-    var(--color-sapphire),
-    var(--color-night-soft)
-  );
+  background: var(--sunk);
+  border: 1px solid var(--line);
 
+  /* The middle print is the yellow of a film box. */
   &:nth-of-type(2) {
     rotate: -7deg;
     translate: -6% 3%;
-    background: linear-gradient(
-      140deg var(--in-oklab),
-      var(--color-padparadscha),
-      var(--color-sapphire)
-    );
+    background: var(--color-accent);
+    border-color: var(--color-accent-deep);
   }
 
   &:nth-of-type(3) {
@@ -220,18 +313,19 @@
   }
 }
 
-/* The aperture mark turns a little when its link is hovered. */
-.ui-aperture {
+/* The viewfinder mark: its corners close in on the dot, like focus locking, when
+   its link is hovered. */
+.ui-viewfinder-corner {
   @media (prefers-reduced-motion: no-preference) {
-    transition: rotate 600ms var(--ease-out-soft);
+    transition: translate 450ms var(--ease-out-soft);
 
-    :hover > & {
-      rotate: 60deg;
+    :hover > * > & {
+      translate: var(--lock);
     }
   }
 }
 
-/* A calendar day as a key: raised when free, pressed in when blocked, sapphire when booked. */
+/* A calendar day as a key: raised when free, pressed in when blocked, yellow when booked. */
 .ui-day {
   display: grid;
   place-items: center;
@@ -239,22 +333,22 @@
   aspect-ratio: 1;
   min-height: 2.75rem;
   border-radius: var(--radius-control);
-  border: 1px solid var(--color-line);
-  background: var(--color-surface);
-  color: var(--color-ink);
+  border: 1px solid var(--line);
+  background: var(--surface);
+  color: var(--ink);
   font-weight: 600;
-  box-shadow: 0 3px 0 var(--color-line);
+  box-shadow: 0 3px 0 var(--line);
   transition:
     translate 150ms var(--ease-out-soft),
     box-shadow 150ms var(--ease-out-soft),
     background-color 150ms ease-out;
 
   &:is(button):hover:not(:disabled) {
-    background: var(--color-sapphire-soft);
+    background: var(--sunk);
   }
 
   &[aria-current='date'] {
-    border-color: var(--color-sapphire);
+    border-color: var(--accent-text);
     border-width: 2px;
   }
 
@@ -262,7 +356,7 @@
     cursor: not-allowed;
     box-shadow: none;
     background: transparent;
-    color: var(--color-ink-soft);
+    color: var(--ink-soft);
     opacity: 0.55;
   }
 }
@@ -270,19 +364,18 @@
 .ui-day[aria-pressed='true'],
 .ui-day-pressed {
   translate: 0 2px;
-  background: var(--color-lotus);
-  border-color: var(--color-padparadscha);
-  box-shadow: inset 0 3px 6px rgb(14 21 70 / 0.2);
+  background: var(--signal-soft);
+  border-color: var(--signal);
+  color: var(--signal);
+  box-shadow: inset 0 3px 6px rgb(0 0 0 / 0.2);
   text-decoration: line-through;
 }
 
 .ui-day-booked {
-  background: var(--color-sapphire);
-  border-color: var(--color-sapphire-deep);
-  color: var(--color-paper);
-  box-shadow:
-    0 3px 0 var(--color-sapphire-deep),
-    0 10px 18px -8px rgb(43 75 234 / 0.6);
+  background: var(--color-accent);
+  border-color: var(--color-accent-deep);
+  color: var(--color-accent-ink);
+  box-shadow: 0 3px 0 var(--color-accent-deep);
 }
 
 /* An on and off switch drawn on a checkbox, so it keeps native keyboard and form behaviour. */
@@ -293,8 +386,8 @@
   width: 3rem;
   height: 1.75rem;
   border-radius: 999px;
-  background: var(--color-line);
-  box-shadow: inset 0 2px 4px rgb(14 21 70 / 0.2);
+  background: var(--line);
+  box-shadow: inset 0 2px 4px rgb(0 0 0 / 0.2);
   cursor: pointer;
   transition: background-color 200ms ease-out;
 
@@ -306,13 +399,13 @@
     width: 1.25rem;
     height: 1.25rem;
     border-radius: 999px;
-    background: var(--color-surface);
-    box-shadow: 0 2px 4px rgb(14 21 70 / 0.3);
+    background: var(--surface);
+    box-shadow: 0 2px 4px rgb(0 0 0 / 0.3);
     transition: translate 200ms var(--ease-out-soft);
   }
 
   &:checked {
-    background: var(--color-tea);
+    background: var(--tea);
   }
 
   &:checked::before {

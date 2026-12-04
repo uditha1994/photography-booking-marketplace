@@ -12,7 +12,7 @@ export function ShortlistButton({ slug, saved }: { slug: string; saved: boolean 
   return (
     <span className="inline-flex flex-col items-start gap-1">
       <Button
-        variant="light"
+        variant="quiet"
         aria-pressed={shown}
         onClick={() =>
           startTransition(async () => {
@@ -24,7 +24,7 @@ export function ShortlistButton({ slug, saved }: { slug: string; saved: boolean 
       >
         {shown ? 'On your shortlist' : 'Add to shortlist'}
       </Button>
-      <span role="alert" className="text-sm text-lotus empty:hidden">
+      <span role="alert" className="text-sm text-alert empty:hidden">
         {error}
       </span>
     </span>
