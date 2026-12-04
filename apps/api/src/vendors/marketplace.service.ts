@@ -10,10 +10,12 @@ import {
   type PublicPackage,
   type PublicPackageDetail,
   type PublicVendor,
+  type SitemapVendors,
   spreadPackages,
 } from '@pbm/shared';
 import type { Prisma } from '../generated/prisma/client.js';
 import { PrismaService } from '../prisma/prisma.service.js';
+import { ReviewsService, type VendorTrust } from '../reviews/reviews.service.js';
 import { StorageService } from '../storage/storage.service.js';
 
 const notFound = (what: string) => new NotFoundException(`No such ${what}`);
@@ -41,6 +43,20 @@ const languages = (value: string[]) => Language.array().catch([]).parse(value);
 const toDate = (day: string) => new Date(`${day}T00:00:00Z`);
 
 /**
+ * How high a vendor ranks by default. Range of packages, bookings completed through
+ * the platform, and how they were rated each count, and each is capped so one
+ * strong signal cannot bury the others. A rating below three stars counts against.
+ */
+export function relevance(packages: number, trust: VendorTrust): number {
+  const { average, count } = trust.rating;
+  return (
+    Math.min(packages, 5) +
+    Math.min(trust.completedBookings, 10) +
+    (average === null ? 0 : (average - 3) * Math.min(count, 10))
+  );
+}
+
+/**
  * What signed-out visitors read. These are read-only joins across the vendor,
  * package and availability tables; nothing here writes.
  */
@@ -49,6 +65,7 @@ export class MarketplaceService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly storage: StorageService,
+    private readonly reviews: ReviewsService,
   ) {}
 
   async listCategory(categorySlug: string, query: ParsedListingQuery): Promise<ListingPage> {
@@ -97,8 +114,10 @@ export class MarketplaceService {
       },
     });
 
+    const trust = await this.reviews.trust(vendors.map((vendor) => vendor.id));
     const ranked = vendors
       .map((vendor) => {
+        const vendorTrust = trust.get(vendor.id)!;
         const prices = vendor.packages.map((item) => item.priceCents);
         const cover =
           vendor.portfolioItems.find((item) => item.categoryId === category.id) ??
@@ -115,12 +134,14 @@ export class MarketplaceService {
           services: [...new Set(vendor.packages.map((item) => item.category.name))].sort(),
           // A vendor in this list has at least one package, so the spread exists.
           packages: spreadPackages(vendor.packages)!,
+          rating: vendorTrust.rating,
+          completedBookings: vendorTrust.completedBookings,
         };
         return {
           card,
           low: Math.min(...prices),
           high: Math.max(...prices),
-          relevance: vendor.packages.length,
+          relevance: relevance(vendor.packages.length, vendorTrust),
           updated: Math.max(...vendor.packages.map((item) => item.updatedAt.getTime())),
         };
       })
@@ -139,6 +160,31 @@ export class MarketplaceService {
       total: ranked.length,
       page: query.page,
       pageCount,
+    };
+  }
+
+  /** Every approved profile, for the sitemap. A profile changes when its packages do. */
+  async sitemap(): Promise<SitemapVendors> {
+    const rows = await this.prisma.vendor.findMany({
+      where: { status: 'APPROVED' },
+      select: {
+        slug: true,
+        updatedAt: true,
+        packages: {
+          where: visiblePackage,
+          select: { updatedAt: true },
+          orderBy: { updatedAt: 'desc' },
+          take: 1,
+        },
+      },
+      orderBy: { slug: 'asc' },
+    });
+    return {
+      items: rows.map((row) => {
+        const latest = row.packages[0]?.updatedAt;
+        const updatedAt = latest && latest > row.updatedAt ? latest : row.updatedAt;
+        return { slug: row.slug, updatedAt: updatedAt.toISOString() };
+      }),
     };
   }
 
@@ -161,6 +207,10 @@ export class MarketplaceService {
       },
     });
     if (!vendor) throw notFound('photographer');
+    const [reviews, trust] = await Promise.all([
+      this.reviews.forVendor(vendor.id),
+      this.reviews.trust([vendor.id]),
+    ]);
 
     return {
       slug: vendor.slug,
@@ -182,6 +232,8 @@ export class MarketplaceService {
         category: item.category.name,
       })),
       packages: vendor.packages.map(toPublicPackage),
+      reviews,
+      completedBookings: trust.get(vendor.id)!.completedBookings,
     };
   }
 

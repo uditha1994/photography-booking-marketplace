@@ -1,15 +1,19 @@
 import { ConflictException, Injectable, NotFoundException } from '@nestjs/common';
 import type {
+  AdminVendorList,
   ApplicationDecision,
   ApplicationDetail,
   ApplicationList,
   ApplicationListQuery,
+  VendorStatus,
+  VendorStatusChange,
 } from '@pbm/shared';
 import { AuditService } from '../audit/audit.service.js';
 import { BillingService } from '../billing/billing.service.js';
 import type { StoredFile } from '../generated/prisma/client.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { StorageService } from '../storage/storage.service.js';
+import { visiblePackage } from './marketplace.service.js';
 import { toPortfolio, toProfile, vendorDetailInclude } from './vendor-mapper.js';
 
 /** What an admin does with an application. */
@@ -52,6 +56,8 @@ export class VendorReviewService {
     return {
       vendorId: vendor.id,
       status: vendor.status,
+      slug: vendor.slug,
+      statusReason: vendor.statusReason,
       owner: { name: vendor.user.name, email: vendor.user.email, phone: vendor.user.phone },
       profile: toProfile(vendor),
       portfolio: toPortfolio(vendor, this.storage),
@@ -100,6 +106,69 @@ export class VendorReviewService {
           entityType: 'Vendor',
           entityId: vendorId,
           ...(reason ? { details: { reason } } : {}),
+        },
+        tx,
+      );
+    });
+    return this.get(vendorId);
+  }
+
+  /** Vendors in one status, by name, for suspending or reinstating. */
+  async listVendors(status: VendorStatus): Promise<AdminVendorList> {
+    const rows = await this.prisma.vendor.findMany({
+      where: { status },
+      include: {
+        baseDistrict: true,
+        _count: { select: { packages: { where: visiblePackage } } },
+      },
+      orderBy: { displayName: 'asc' },
+      take: 200,
+    });
+    return {
+      items: rows.map((row) => ({
+        vendorId: row.id,
+        slug: row.slug,
+        displayName: row.displayName,
+        status: row.status,
+        district: row.baseDistrict.name,
+        statusReason: row.statusReason,
+        publishedPackages: row._count.packages,
+      })),
+    };
+  }
+
+  /**
+   * Takes an approved vendor off the marketplace, or puts a suspended one back. The
+   * vendor sees the reason; the audit log keeps who decided.
+   */
+  async changeStatus(
+    adminId: string,
+    vendorId: string,
+    input: VendorStatusChange,
+  ): Promise<ApplicationDetail> {
+    const suspend = input.action === 'SUSPEND';
+    await this.prisma.$transaction(async (tx) => {
+      const { count } = await tx.vendor.updateMany({
+        where: { id: vendorId, status: suspend ? 'APPROVED' : 'SUSPENDED' },
+        data: suspend
+          ? { status: 'SUSPENDED', statusReason: input.reason }
+          : { status: 'APPROVED', statusReason: null },
+      });
+      if (count === 0) {
+        throw new ConflictException({
+          code: 'INVALID_STATUS',
+          message: suspend
+            ? 'Only an approved vendor can be suspended'
+            : 'Only a suspended vendor can be reinstated',
+        });
+      }
+      await this.audit.record(
+        {
+          actorId: adminId,
+          action: suspend ? 'vendor.suspended' : 'vendor.reinstated',
+          entityType: 'Vendor',
+          entityId: vendorId,
+          ...(suspend ? { details: { reason: input.reason } } : {}),
         },
         tx,
       );

@@ -7,6 +7,7 @@ import {
   type ParsedListingQuery,
   type PublicPackageDetail,
   type PublicVendor,
+  type SitemapVendors,
 } from '@pbm/shared';
 import { Public } from '../common/decorators.js';
 import { ZodPipe } from '../common/zod.pipe.js';
@@ -24,6 +25,11 @@ export class MarketplaceController {
     @Query(new ZodPipe(ListingQuery)) query: ParsedListingQuery,
   ): Promise<ListingPage> {
     return this.marketplace.listCategory(slug, query);
+  }
+
+  @Get('sitemap')
+  sitemap(): Promise<SitemapVendors> {
+    return this.marketplace.sitemap();
   }
 
   @Get('vendors/:slug')
