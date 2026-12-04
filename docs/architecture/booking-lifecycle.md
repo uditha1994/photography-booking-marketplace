@@ -36,7 +36,8 @@ simultaneous changes cannot both succeed. Anything not in the table is rejected.
 ## Deposit
 
 The client pays the vendor by bank transfer and uploads the slip. The vendor
-confirms receipt. Uploading a slip does not change the booking status. Only the
+confirms receipt, or marks the slip as not received so the client can send
+another. One slip waits at a time. Uploading a slip does not change the booking status. Only the
 vendor's confirmation does. The platform stores the amount, date and slip, and
 holds no money.
 

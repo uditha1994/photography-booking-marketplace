@@ -18,9 +18,10 @@ visitor and it can be restricted by network.
 src/
   app/
     (public)/        home, category and district pages, vendor profile, package
-    (auth)/sign-in/
-    account/         client dashboard
-    vendor/          studio: application, packages with live ticket preview, calendar
+    (auth)/          sign-in, client sign-up, photographer join
+    account/         client dashboard, bookings and their detail
+    vendor/          studio: application, packages with live ticket preview, calendar, bookings
+    bookings/        booking actions shared by both sides, and the slip pass-through
     api/auth/        Auth.js route
   lib/               API client, session helpers
   components/        components used only by this application
@@ -30,6 +31,10 @@ src/
   Component is used where the person interacts, such as a form or a filter.
 - The API access token stays in the encrypted Auth.js cookie and is read on the
   server only. It is never part of the session object the browser can fetch.
+- Sign-in and sign-up take a `next` path, checked to stay on this site, so a
+  visitor who signs up from a package page comes back to it.
+- Deposit slips are private. The page links to `/bookings/[reference]/deposits/[id]/slip`,
+  a route handler that fetches the slip with the server-side token.
 - `account` and `vendor` layouts check the role on the server. The API checks it
   again on every request, and that second check is the one that counts.
 

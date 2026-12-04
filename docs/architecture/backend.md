@@ -117,6 +117,37 @@ the rule that a module writes only its own tables still holds.
 Signed-in clients keep a shortlist: `GET /v1/shortlist`, `PUT` and `DELETE
 /v1/shortlist/:slug`.
 
+## Bookings
+
+`/v1/bookings` serves both sides. The signed-in user's id is in every query: a
+client sees bookings they made, a vendor sees bookings for their studio, and any
+other booking is not found.
+
+| Route | Who | What |
+| --- | --- | --- |
+| `POST /v1/bookings` | Client | Request a package for a date, district and venue |
+| `GET /v1/bookings`, `GET /v1/bookings/:reference` | Both | List and detail |
+| `POST /v1/bookings/:reference/:action` | By the table | `accept`, `decline`, `cancel`, `confirm`, `complete`, with the status the screen showed as `from` |
+| `POST /v1/bookings/:reference/deposits` | Client | The bank slip as multipart, with the amount and the payment date |
+| `POST /v1/bookings/:reference/deposits/:id/reject` | Vendor | The money did not arrive, so the client can send another slip |
+| `GET /v1/bookings/:reference/deposits/:id/slip` | Both | Streams the private slip |
+
+- A request snapshots the package, so later edits never change a booking. It is
+  refused for a blocked day, a day before tomorrow, a district the vendor does not
+  serve, or a second open booking with the same vendor on the same day.
+- The allowed changes are one table, `BOOKING_TRANSITIONS` in
+  `packages/shared/src/bookings.ts`, used by the API and by tests. A change the
+  table does not allow answers `409 INVALID_TRANSITION`. A change from a status the
+  booking has already left answers `409 STATUS_CHANGED`, because the update only
+  matches the row while it still has the expected status.
+- Confirming needs a slip waiting for the vendor. It marks the slip received and
+  holds the day through `AvailabilityService` in the same transaction; if the day
+  is taken, nothing changes. Cancelling a confirmed booking frees the day.
+- Commission is recorded on every request at the rate of the vendor's plan, which
+  is zero on Free. `BillingService.commissionFor` finds the rate.
+- Email and phone numbers of the other side appear only on `CONFIRMED` and
+  `COMPLETED` bookings.
+
 ## Vendor application
 
 ```mermaid
@@ -136,9 +167,11 @@ transaction.
 
 ## Time-driven work
 
-A booking request expires 24 hours after it is made. The API checks the deadline
-on every read and write of a pending booking, so correctness never depends on a
-scheduler. A scheduled sweep updates stored statuses for lists and metrics.
+A booking request expires 24 hours after it is made. Before the API reads or
+changes bookings it moves any overdue request to `EXPIRED`, with a system event and
+the same status guard as any other change, so correctness never depends on a
+scheduler. A scheduled sweep for metrics can come later; it is not needed for
+correctness.
 
 ## Tests
 
