@@ -22,7 +22,7 @@ export async function SiteHeader() {
             </>
           ) : (
             <>
-              <Link href="/join">Join as a photographer</Link>
+              <Link href="/join">For photographers</Link>
               <Link href="/sign-in" className="font-semibold">
                 Sign in
               </Link>

@@ -1,7 +1,9 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
+import { BookingList } from '@/components/booking-list';
 import { VendorFacts } from '@/components/vendor-facts';
 import { ShortlistButton } from '@/components/shortlist-button';
+import { fetchBookings } from '@/lib/bookings-api';
 import { fetchShortlist } from '@/lib/client-api';
 import { requireRole } from '@/lib/session';
 
@@ -9,12 +11,19 @@ export const metadata: Metadata = { title: 'Your bookings', robots: { index: fal
 
 export default async function AccountPage() {
   await requireRole('CLIENT');
-  const { items } = await fetchShortlist();
+  const [{ items }, bookings] = await Promise.all([fetchShortlist(), fetchBookings()]);
   return (
     <div className="space-y-12 py-10">
       <section className="space-y-3">
         <h1 className="text-5xl sm:text-6xl">Your bookings</h1>
-        <p className="text-ink-soft">You have no bookings yet.</p>
+        {bookings.items.length === 0 ? (
+          <p className="text-ink-soft">
+            You have no bookings yet. Choose a package on a photographer&apos;s profile to send a
+            request.
+          </p>
+        ) : (
+          <BookingList items={bookings.items} hrefBase="/account/bookings" side="CLIENT" />
+        )}
       </section>
       <section aria-labelledby="shortlist" className="space-y-5">
         <h2 id="shortlist" className="text-4xl">
