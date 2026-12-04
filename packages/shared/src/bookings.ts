@@ -145,6 +145,10 @@ export const BookingSummary = z.object({
   depositCents: z.number().int(),
   expiresAt: z.iso.datetime(),
   createdAt: z.iso.datetime(),
+  /** Messages from the other side the reader has not opened. */
+  unreadMessages: z.number().int(),
+  /** A deposit slip is waiting for the vendor to check. */
+  depositSubmitted: z.boolean(),
 });
 export type BookingSummary = z.infer<typeof BookingSummary>;
 
