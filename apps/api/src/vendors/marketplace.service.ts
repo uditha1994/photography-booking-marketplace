@@ -24,7 +24,7 @@ export const visiblePackage = {
   category: { isOpen: true, parent: { isOpen: true } },
 } as const satisfies Prisma.PackageWhereInput;
 
-const packageInclude = {
+export const packageInclude = {
   category: { include: { parent: true } },
 } as const satisfies Prisma.PackageInclude;
 

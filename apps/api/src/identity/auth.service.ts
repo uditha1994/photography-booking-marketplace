@@ -1,6 +1,12 @@
 import { ConflictException, Inject, Injectable, UnauthorizedException } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
-import type { LoginInput, LoginResponse, RegisterVendorInput, SessionUser } from '@pbm/shared';
+import type {
+  LoginInput,
+  LoginResponse,
+  RegisterVendorInput,
+  SessionUser,
+  UserRole,
+} from '@pbm/shared';
 import { z } from 'zod';
 import { ENV, type Env } from '../config/env.js';
 import { Prisma, type User } from '../generated/prisma/client.js';
@@ -48,11 +54,15 @@ export class AuthService {
     return this.issueToken(user, audience);
   }
 
-  async registerVendor({ password, ...details }: RegisterVendorInput): Promise<LoginResponse> {
+  /** Creates a vendor or client account and signs it in. Admins are never created here. */
+  async register(
+    { password, ...details }: RegisterVendorInput,
+    role: Exclude<UserRole, 'ADMIN'>,
+  ): Promise<LoginResponse> {
     const passwordHash = await hashPassword(password);
     try {
       const user = await this.prisma.user.create({
-        data: { ...details, passwordHash, role: 'VENDOR' },
+        data: { ...details, passwordHash, role },
       });
       return await this.issueToken(user, 'web');
     } catch (error) {

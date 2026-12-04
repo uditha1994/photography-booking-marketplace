@@ -1,5 +1,11 @@
 import { Body, Controller, Get, HttpCode, Inject, Post, Res } from '@nestjs/common';
-import { LoginInput, type LoginResponse, RegisterVendorInput, type SessionUser } from '@pbm/shared';
+import {
+  LoginInput,
+  type LoginResponse,
+  RegisterClientInput,
+  RegisterVendorInput,
+  type SessionUser,
+} from '@pbm/shared';
 import type { CookieOptions, Response } from 'express';
 import { CurrentUser, Public } from '../common/decorators.js';
 import { ZodPipe } from '../common/zod.pipe.js';
@@ -26,7 +32,15 @@ export class AuthController {
   registerVendor(
     @Body(new ZodPipe(RegisterVendorInput)) input: RegisterVendorInput,
   ): Promise<LoginResponse> {
-    return this.auth.registerVendor(input);
+    return this.auth.register(input, 'VENDOR');
+  }
+
+  @Public()
+  @Post('register/client')
+  registerClient(
+    @Body(new ZodPipe(RegisterClientInput)) input: RegisterClientInput,
+  ): Promise<LoginResponse> {
+    return this.auth.register(input, 'CLIENT');
   }
 
   @Public()
