@@ -3,11 +3,13 @@ import {
   type BookingEventView,
   type BookingStatus,
   formatRupees,
+  type MessageThread as Thread,
 } from '@pbm/shared';
 import { PrintStack } from '@pbm/ui';
 import type { ReactNode } from 'react';
 import { longDate, moment } from '@/lib/dates';
 import { BookingStatusPill } from './booking-status';
+import { MessageThread } from './message-thread';
 import { PackageTicket } from './package-ticket';
 
 const happened: Record<BookingStatus, string> = {
@@ -34,9 +36,18 @@ function who(event: BookingEventView, booking: BookingDetail): string {
 
 /**
  * One booking for either side: the package as it was booked, what happens next, the
- * deposit, and every change in order. `next` holds the controls for the reader's side.
+ * messages, the deposit, and every change in order. `next` holds the controls for the
+ * reader's side.
  */
-export function BookingView({ booking, next }: { booking: BookingDetail; next: ReactNode }) {
+export function BookingView({
+  booking,
+  thread,
+  next,
+}: {
+  booking: BookingDetail;
+  thread: Thread;
+  next: ReactNode;
+}) {
   const other = booking.viewer === 'CLIENT' ? booking.vendor.displayName : booking.clientName;
   return (
     <div className="grid gap-10 py-8 lg:grid-cols-[1fr_22rem] lg:items-start">
@@ -63,6 +74,8 @@ export function BookingView({ booking, next }: { booking: BookingDetail; next: R
           </h2>
           {next}
         </section>
+
+        <MessageThread reference={booking.reference} thread={thread} otherName={other} />
 
         <section aria-labelledby="contact" className="space-y-2">
           <h2 id="contact" className="text-3xl">

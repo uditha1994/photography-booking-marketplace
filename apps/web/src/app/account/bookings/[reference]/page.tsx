@@ -7,7 +7,7 @@ import { changeBooking, sendDepositSlip } from '@/app/bookings/actions';
 import { ActionForm } from '@/components/action-form';
 import { BookingView } from '@/components/booking-view';
 import { Field } from '@/components/field';
-import { fetchBooking } from '@/lib/bookings-api';
+import { fetchBooking, fetchThread } from '@/lib/bookings-api';
 import { moment } from '@/lib/dates';
 import { requireRole } from '@/lib/session';
 
@@ -21,6 +21,7 @@ export default async function ClientBookingPage({
   await requireRole('CLIENT');
   const booking = await fetchBooking((await params).reference);
   if (!booking) notFound();
+  const thread = await fetchThread(booking.reference);
   const { reference, status, vendor } = booking;
   const cancel = changeBooking.bind(null, reference, 'cancel', status);
 
@@ -31,6 +32,7 @@ export default async function ClientBookingPage({
       </p>
       <BookingView
         booking={booking}
+        thread={thread}
         next={
           <>
             {status === 'REQUESTED' && (

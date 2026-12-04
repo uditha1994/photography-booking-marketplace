@@ -6,6 +6,7 @@ import {
   BookingStatus,
   type BookingDetail,
   IsoDate,
+  MessageInput,
 } from '@pbm/shared';
 import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
@@ -89,6 +90,17 @@ export async function rejectDepositSlip(reference: string, id: string): Promise<
     await bookingsApi(`/${Reference.parse(reference)}/deposits/${z.uuid().parse(id)}/reject`, {
       method: 'POST',
     }),
+  );
+  if (result.ok) refresh(reference);
+  return result;
+}
+
+/** A message to the other side of the booking. */
+export async function sendMessage(reference: string, form: FormData): Promise<ActionResult> {
+  const input = MessageInput.safeParse({ body: form.get('body') });
+  if (!input.success) return invalid(input.error);
+  const result = await toResult(
+    await bookingsApi(`/${Reference.parse(reference)}/messages`, json(input.data)),
   );
   if (result.ok) refresh(reference);
   return result;

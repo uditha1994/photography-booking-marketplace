@@ -1,6 +1,7 @@
 import 'server-only';
 import type {
   AvailabilityList,
+  EarningsSummary,
   PackageOptions,
   VendorApplication,
   VendorPackage,
@@ -64,4 +65,10 @@ export async function fetchPackage(id: string): Promise<VendorPackage> {
 
 export function fetchAvailability(from: string, to: string): Promise<AvailabilityList> {
   return readJson(`/availability?from=${from}&to=${to}`);
+}
+
+export async function fetchEarnings(): Promise<EarningsSummary> {
+  const response = await vendorApi('/earnings');
+  if (!response.ok) throw new Error(`Earnings request failed with ${response.status}`);
+  return (await response.json()) as EarningsSummary;
 }

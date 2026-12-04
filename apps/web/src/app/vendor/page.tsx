@@ -56,12 +56,17 @@ export default async function VendorPage() {
         </section>
       )}
       {application.status === 'APPROVED' && (
-        <ul className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3" style={{ perspective: '1200px' }}>
+        <ul className="grid gap-5 sm:grid-cols-2" style={{ perspective: '1200px' }}>
           {[
             {
               href: '/vendor/bookings',
               title: 'Bookings',
               text: 'Answer requests within a day and confirm deposits.',
+            },
+            {
+              href: '/vendor/earnings',
+              title: 'Earnings',
+              text: 'Booked work by month, deposits received and what is due on the day.',
             },
             {
               href: '/vendor/packages',

@@ -38,8 +38,22 @@ export function BookingList({
             {item.status === 'REQUESTED' && (
               <p className="text-sm text-ink-soft">Answer due by {moment(item.expiresAt)}</p>
             )}
+            {item.status === 'ACCEPTED' && item.depositSubmitted && (
+              <p className="text-sm text-ink-soft">
+                {side === 'VENDOR' ? 'Deposit slip to check' : 'Slip sent, waiting for a check'}
+              </p>
+            )}
           </div>
-          <BookingStatusPill status={item.status} />
+          <div className="flex flex-wrap items-center gap-2 sm:flex-col sm:items-end">
+            <BookingStatusPill status={item.status} />
+            {item.unreadMessages > 0 && (
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-signal px-3 py-0.5 text-sm font-semibold text-canvas">
+                {item.unreadMessages === 1
+                  ? '1 new message'
+                  : `${item.unreadMessages} new messages`}
+              </span>
+            )}
+          </div>
         </li>
       ))}
     </ul>
