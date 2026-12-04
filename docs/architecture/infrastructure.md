@@ -35,6 +35,13 @@ missing or malformed value stops the application. Each application has an
 Any S3-compatible service works. `pnpm storage:setup` creates the public and
 private buckets and lets anyone read the public one. It is safe to run again.
 
+## Email
+
+The API sends through any SMTP service named by `SMTP_URL`. Locally that is Mailpit
+from `docker-compose.yml`, which keeps every message at http://localhost:8025.
+Without `SMTP_URL`, emails are written to the log. The sender runs inside the API,
+so there is no separate worker to deploy.
+
 ## Continuous integration
 
 Every pull request into `dev` or `main`, and every push to those branches, runs
