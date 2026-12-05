@@ -42,6 +42,7 @@ model User {
   reviewedVendor VendorVerification[]
   disputes       Dispute[]
   auditLogs      AuditLog[]
+  emails         EmailOutbox[]
 }
 
 // --------------------------------------------------------------- catalogue
@@ -453,6 +454,33 @@ model StoredFile {
   depositRecord       DepositRecord?
   idVerifications     VendorVerification[] @relation("IdFile")
   selfieVerifications VendorVerification[] @relation("SelfieFile")
+}
+
+enum EmailStatus {
+  PENDING
+  SENT
+  FAILED
+}
+
+// Email waiting to be sent. Written in the same transaction as the change that
+// causes it and sent by the API's outbox worker, so a rolled-back change sends
+// nothing and a failed send is tried again.
+model EmailOutbox {
+  id            String      @id @default(uuid()) @db.Uuid
+  recipientId   String      @db.Uuid
+  template      String // such as booking.accepted
+  data          Json        @default("{}")
+  dedupeKey     String      @unique // one email per cause and recipient
+  status        EmailStatus @default(PENDING)
+  attempts      Int         @default(0)
+  nextAttemptAt DateTime    @default(now()) @db.Timestamptz(3)
+  lastError     String?
+  sentAt        DateTime?   @db.Timestamptz(3)
+  createdAt     DateTime    @default(now()) @db.Timestamptz(3)
+
+  recipient User @relation(fields: [recipientId], references: [id])
+
+  @@index([status, nextAttemptAt])
 }
 
 model FeatureFlag {

@@ -41,7 +41,7 @@ erDiagram
 | Offers | `Package`, `AvailabilityBlock` |
 | Bookings | `Booking`, `BookingEvent`, `DepositRecord`, `Message`, `Review`, `Dispute` |
 | Billing, dormant | `Plan`, `Subscription`, `CommissionRule` |
-| Platform | `StoredFile`, `FeatureFlag`, `AuditLog` |
+| Platform | `StoredFile`, `FeatureFlag`, `AuditLog`, `EmailOutbox` |
 
 ## Conventions
 
@@ -65,6 +65,7 @@ erDiagram
 | One active subscription per vendor | Partial unique index |
 | Package meets the category minimum and required attributes | Packages service, on publish |
 | Booking always has a package and a snapshot | Required columns |
+| An event causes at most one email to each person | Unique `EmailOutbox.dedupeKey` |
 
 ## Notes
 
