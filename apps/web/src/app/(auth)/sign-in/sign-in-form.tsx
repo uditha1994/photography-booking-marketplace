@@ -5,7 +5,7 @@ import { signIn } from 'next-auth/react';
 import { useRouter } from 'next/navigation';
 import { type FormEvent, useState } from 'react';
 
-export function SignInForm() {
+export function SignInForm({ next }: { next: string | null }) {
   const router = useRouter();
   const [error, setError] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
@@ -22,7 +22,7 @@ export function SignInForm() {
         redirect: false,
       });
       if (result?.ok) {
-        router.replace('/dashboard');
+        router.replace(next ?? '/dashboard');
         router.refresh();
         return;
       }

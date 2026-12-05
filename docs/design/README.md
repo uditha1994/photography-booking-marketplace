@@ -6,31 +6,58 @@ place, `packages/shared/src/brand.ts`, and CSS classes use the neutral `ui-` pre
 so a rename never touches a page.
 
 The idea behind every screen: **a booking you can hold**. Packages, dates and
-decisions appear as physical objects (prints, tickets, slides) that have depth,
-catch light and can be turned over. Depth is used where it explains something, never
-as decoration.
+decisions appear as physical objects (prints, tickets, contact sheets) that have
+depth and can be picked up. Depth is used where it explains something, never as
+decoration.
 
-## Colour: Ceylon gems
+The look comes from a photo lab: grey-white paper by day, a warm darkroom by night,
+strips of negative, a yellow film box and the red safelight. There are no colour
+gradients. Surfaces are flat colour, with grain and sprocket holes where a surface is
+meant to feel like film.
 
-Sri Lanka is known for blue sapphire and for padparadscha, a rare pink-orange sapphire
-found almost only here. The palette is built from the two.
+## Colour: the darkroom
 
-| Token | Hex | Use |
-| --- | --- | --- |
-| `night` | `#0A0F3D` | Hero and console surfaces, the dark side of a card |
-| `sapphire` | `#2B4BEA` | Actions, links, focus on light surfaces |
-| `sapphire-soft` | `#E8ECFF` | Selected states, quiet fills |
-| `padparadscha` | `#FF8A7A` | Light catching an edge, highlights, focus on dark surfaces |
-| `lotus` | `#FFE6E1` | Warm fills, notices |
-| `paper` | `#F5F7FC` | Page background |
-| `ink` | `#0E1546` | Text |
-| `ink-soft` | `#4B5384` | Secondary text |
-| `line` | `#D5DAF0` | Borders and rules |
-| `tea` | `#138A5A` | Done, confirmed |
-| `alert` | `#C21F3A` | Errors, rejection |
+Every colour that changes with the scheme is a `light-dark()` pair in
+`packages/ui/src/theme.css`. Utilities such as `bg-surface` and `text-ink` follow the
+scheme on their own.
 
-Padparadscha is never text on paper: it does not reach 4.5:1. It is text only on
-`night`.
+| Token | Light | Dark | Use |
+| --- | --- | --- | --- |
+| `canvas` | `#ECEDE8` | `#1A1714` | Page background |
+| `surface` | `#FBFBF8` | `#24201C` | Panels, cards, fields |
+| `sunk` | `#E1E2DB` | `#2E2924` | Chips, hover fills, empty image frames |
+| `ink` | `#1A1612` | `#EEE9E0` | Text |
+| `ink-soft` | `#59524A` | `#B0A698` | Secondary text |
+| `line` | `#CDCDC3` | `#413A32` | Borders and rules |
+| `accent` | `#F2B705` | same | Film-box yellow: primary actions, selection, booked days |
+| `accent-ink` | `#1A1612` | same | Text on yellow |
+| `accent-soft` | `#F8EBBD` | `#3B300F` | Selected states, notices |
+| `accent-text` | `#7A5600` | `#F5C531` | Yellow as text and focus rings |
+| `signal` | `#B8261A` | `#FF7A66` | Safelight red: the dot in the mark, blocked days |
+| `tea` | `#13784F` | `#5BC491` | Done, confirmed |
+| `alert` | `#A8241D` | `#FF8A80` | Errors, rejection |
+
+Yellow is a fill, never text on the page: use `accent-text` when yellow has to be
+read. Safelight red marks things that are taken. Errors use `alert`, so the two reds
+never mean the same thing.
+
+## Light and dark
+
+- The site follows the system scheme. `<meta name="color-scheme">` starts as
+  `light dark`, and `:root` maps the meta tag to the `color-scheme` property.
+- `ThemeSwitch` in `packages/ui` has two states: the system scheme and its opposite.
+  Choosing the scheme the system already uses forgets the choice instead of pinning
+  it. The choice is kept in a `color-scheme` cookie, so the web server renders the
+  right meta tag and the admin sets it in an inline script before the first paint.
+- The switch draws both icons and CSS hides the wrong one, so it is right before any
+  script runs.
+- `on-stage` is the dark block for heroes, the footer and the admin sidebar. It is
+  dark in both schemes and sets its own `color-scheme: dark`, so everything inside
+  it, panels and buttons included, takes the dark pair without extra classes.
+- Tailwind compiles `light-dark()` into variables that resolve where they are
+  declared. That is why each pair is declared on `:root` and again on `.on-stage`,
+  and why hand-written CSS reads the pair (`var(--ink)`) rather than the theme
+  variable (`var(--color-ink)`).
 
 ## Type
 
@@ -50,8 +77,12 @@ Sentence case everywhere. No all-caps labels.
 | Lifted | Cards a person can pick | `shadow-lift`, rises on hover |
 | Floating 3D | Hero prints, package tickets, the calendar day being chosen | `perspective`, `preserve-3d`, tilts with the pointer |
 
-Radii follow hierarchy: 28px for hero objects, 20px for panels, 12px for controls,
-full for pills. They are not all the same.
+Radii are small, like a trimmed print: 14px for hero objects, 10px for panels, 6px
+for controls, full for pills and the theme switch. They follow hierarchy and are not
+all the same.
+
+`film-edge` adds grain and a row of sprocket holes to the top and bottom of a stage.
+It is for heroes and photograph frames, not for every dark surface.
 
 ## Motion
 
@@ -70,15 +101,16 @@ In `packages/ui`, used by both applications.
 
 | Component | What it is |
 | --- | --- |
-| `Logo` | The aperture mark and the wordmark |
-| `Button` | Primary, quiet, on-dark and danger. Presses down like a key |
+| `Logo`, `ViewfinderMark` | Four viewfinder corners around a safelight dot, and the wordmark. The corners close in when the logo is hovered |
+| `Button` | Primary (yellow), quiet and danger. Presses down like a key |
+| `ThemeSwitch` | Moves between the system scheme and its opposite |
 | `Input`, `Textarea`, `controlClass` | Fields |
 | `Panel` | A raised surface with a heading |
 | `Tilt` | Gives its child pointer-following 3D tilt |
 | `PrintStack` | Layered prints in 3D, for heroes and empty states |
 | `StatusPill` | Booking, application and package states |
 | `Steps` | A numbered sequence with done and current states |
-| `.ui-day` | A calendar day drawn as a key: raised when free, pressed in when blocked, sapphire when booked |
+| `.ui-day` | A calendar day drawn as a key: raised when free, pressed in and red when blocked, yellow when booked |
 | `.ui-switch` | An on and off switch drawn on a real checkbox |
 
 In `apps/web`, `PackageTicket` shows a package the way a client reads it. The
@@ -90,13 +122,13 @@ the vendor types.
 | Screen | Treatment |
 | --- | --- |
 | Category and district pages | Built in week 4: cards as lifted prints that tilt, a named package or a range, never a single lowest price |
-| Vendor profile | Built in week 4: night header, packages as tickets, portfolio as a contact sheet. Tickets that turn over come later |
+| Vendor profile | Built in week 4: a stage header, packages as tickets, portfolio as a contact sheet. Tickets that turn over come later |
 | Package comparison | Two tickets side by side in 3D, inclusions aligned row by row |
 | Booking request | Steps from package to date to deposit, the chosen date lifting off the calendar |
 | Booking detail | A receipt that stays the same as the package snapshot |
 | Reviews | Quotes printed on the back of the booking ticket |
 | Vendor calendar | Built in week 3 with `.ui-day` |
-| Admin console | Same tokens on a night sidebar, denser spacing, no 3D beyond hover lift |
+| Admin console | Same tokens on a stage sidebar, denser spacing, no 3D beyond hover lift |
 | Sinhala and Tamil | Same type families, line height raised for Sinhala |
 
 ## Checks for every new screen
@@ -104,5 +136,6 @@ the vendor types.
 1. Works at 320px wide with no sideways scrolling.
 2. Every control has hover, press and focus states that differ.
 3. Nothing depends on motion to be understood.
-4. Text meets 4.5:1 against every colour behind it.
-5. A price appears only with the package that defines it.
+4. Text meets 4.5:1 against every colour behind it, in both schemes.
+5. Checked in light and in dark, and on a stage.
+6. A price appears only with the package that defines it.

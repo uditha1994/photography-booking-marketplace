@@ -1,20 +1,31 @@
+import type { CSSProperties } from 'react';
 import { cn } from './cn';
 
-/** Six blades of a lens aperture, drawn as one path each around the centre. */
-export function ApertureMark({ className }: { className?: string }) {
-  const blades = Array.from({ length: 6 }, (_, index) => index * 60);
+/** Each corner of the frame and the way it moves when focus locks. */
+const corners = [
+  { d: 'M4 13V4h9', lock: '2px 2px' },
+  { d: 'M27 4h9v9', lock: '-2px 2px' },
+  { d: 'M36 27v9h-9', lock: '-2px -2px' },
+  { d: 'M13 36H4v-9', lock: '2px -2px' },
+];
+
+/** A camera viewfinder: four corner brackets around a safelight-red dot. */
+export function ViewfinderMark({ className }: { className?: string }) {
   return (
-    <svg viewBox="-50 -50 100 100" aria-hidden="true" className={cn('ui-aperture', className)}>
-      <circle r="48" fill="currentColor" opacity="0.12" />
-      {blades.map((angle, index) => (
+    <svg viewBox="0 0 40 40" aria-hidden="true" className={className}>
+      {corners.map((corner) => (
         <path
-          key={angle}
-          d="M0 -44 L32 -18 L10 -6 Z"
-          transform={`rotate(${angle})`}
-          fill={index % 2 === 0 ? 'var(--color-sapphire)' : 'var(--color-padparadscha)'}
+          key={corner.d}
+          d={corner.d}
+          className="ui-viewfinder-corner"
+          style={{ '--lock': corner.lock } as CSSProperties}
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="3.5"
+          strokeLinecap="square"
         />
       ))}
-      <circle r="9" fill="currentColor" />
+      <circle cx="20" cy="20" r="5" fill="var(--signal)" />
     </svg>
   );
 }
@@ -22,7 +33,7 @@ export function ApertureMark({ className }: { className?: string }) {
 export function Logo({ name, className }: { name: string; className?: string }) {
   return (
     <span className={cn('inline-flex items-center gap-2', className)}>
-      <ApertureMark className="size-8" />
+      <ViewfinderMark className="size-8" />
       <span className="font-display text-3xl font-bold leading-none tracking-tight">{name}</span>
     </span>
   );

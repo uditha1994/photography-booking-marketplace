@@ -1,10 +1,10 @@
 import { cn } from './cn';
 
 const tones = {
-  neutral: 'bg-sapphire-soft text-night',
-  waiting: 'bg-lotus text-night',
-  done: 'bg-tea text-white',
-  stopped: 'bg-alert text-white',
+  neutral: 'bg-sunk text-ink',
+  waiting: 'bg-accent-soft text-ink',
+  done: 'bg-tea text-canvas',
+  stopped: 'bg-alert text-canvas',
 } as const;
 
 export type StatusTone = keyof typeof tones;

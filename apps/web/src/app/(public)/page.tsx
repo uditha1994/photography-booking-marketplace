@@ -33,15 +33,13 @@ export default async function HomePage() {
   ]);
   return (
     <div className="space-y-24 pt-6 sm:pt-10">
-      <section className="on-night night-glow grid items-center gap-12 overflow-hidden rounded-hero px-6 py-12 sm:px-12 sm:py-16 lg:grid-cols-[1.2fr_0.8fr]">
+      <section className="on-stage film-edge grid items-center gap-12 overflow-hidden rounded-hero px-6 py-12 sm:px-12 sm:py-16 lg:grid-cols-[1.2fr_0.8fr]">
         <div className="space-y-6">
           <h1 className="text-6xl sm:text-7xl lg:text-8xl">{BRAND.tagline}</h1>
-          <p className="max-w-prose text-lg text-paper/85">{BRAND.description}</p>
-          <FindForm categories={items} districts={districts} tone="night" />
+          <p className="max-w-prose text-lg text-ink-soft">{BRAND.description}</p>
+          <FindForm categories={items} districts={districts} />
           <p>
-            <Link href="/join" className="text-paper">
-              Join as a photographer
-            </Link>
+            <Link href="/join">Join as a photographer</Link>
           </p>
         </div>
         <PrintStack className="mx-auto w-full max-w-sm">
@@ -58,7 +56,7 @@ export default async function HomePage() {
             <li key={step.title} className="panel reveal p-6">
               <span
                 aria-hidden="true"
-                className="font-display text-7xl font-bold leading-none text-sapphire"
+                className="font-display text-7xl font-bold leading-none text-accent-text"
               >
                 {index + 1}
               </span>
@@ -92,7 +90,7 @@ export default async function HomePage() {
                   {category.services.map((service) => (
                     <li
                       key={service.slug}
-                      className="rounded-full bg-sapphire-soft px-3 py-1 text-sm text-night"
+                      className="rounded-full bg-sunk px-3 py-1 text-sm text-ink"
                     >
                       {service.name}
                     </li>
@@ -104,15 +102,15 @@ export default async function HomePage() {
         </ul>
       </section>
 
-      <section className="on-night night-glow reveal grid gap-6 rounded-hero px-6 py-12 sm:px-12 md:grid-cols-[2fr_1fr] md:items-end">
+      <section className="on-stage film-edge reveal grid gap-6 rounded-hero px-6 py-12 sm:px-12 md:grid-cols-[2fr_1fr] md:items-end">
         <div className="space-y-4">
           <h2 className="text-5xl">Photographers set the terms, in writing</h2>
-          <p className="max-w-prose text-paper/85">
+          <p className="max-w-prose text-ink-soft">
             Your price is never shown as a bare number, so nobody undercuts you on a listing. Every
             package says exactly what the client gets.
           </p>
         </div>
-        <Link href="/join" className={buttonVariants({ variant: 'light' })}>
+        <Link href="/join" className={buttonVariants()}>
           Join as a photographer
         </Link>
       </section>

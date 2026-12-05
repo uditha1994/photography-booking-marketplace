@@ -50,14 +50,19 @@ export default async function VendorPage() {
         {text}
       </PageHeading>
       {application.rejectionReason && (
-        <section className="rounded-panel bg-lotus p-5">
+        <section className="rounded-panel bg-accent-soft p-5">
           <h2 className="text-2xl">What to change</h2>
           <p className="whitespace-pre-line">{application.rejectionReason}</p>
         </section>
       )}
       {application.status === 'APPROVED' && (
-        <ul className="grid gap-5 sm:grid-cols-2" style={{ perspective: '1200px' }}>
+        <ul className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3" style={{ perspective: '1200px' }}>
           {[
+            {
+              href: '/vendor/bookings',
+              title: 'Bookings',
+              text: 'Answer requests within a day and confirm deposits.',
+            },
             {
               href: '/vendor/packages',
               title: 'Packages',
@@ -70,16 +75,13 @@ export default async function VendorPage() {
             },
           ].map((card) => (
             <li key={card.href}>
-              <Tilt className="on-night night-glow h-full rounded-hero p-6 shadow-lift">
+              <Tilt className="on-stage film-edge h-full rounded-hero p-6 shadow-lift">
                 <h2 className="text-4xl">
-                  <Link
-                    href={card.href}
-                    className="text-paper no-underline after:absolute after:inset-0"
-                  >
+                  <Link href={card.href} className="no-underline after:absolute after:inset-0">
                     {card.title}
                   </Link>
                 </h2>
-                <p className="mt-2 text-paper/85">{card.text}</p>
+                <p className="mt-2 text-ink-soft">{card.text}</p>
               </Tilt>
             </li>
           ))}

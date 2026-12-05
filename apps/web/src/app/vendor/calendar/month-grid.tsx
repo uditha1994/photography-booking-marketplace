@@ -11,7 +11,7 @@ type Reason = UnavailableDay['reason'];
 
 /**
  * One month of days. A free day stands raised like a key; pressing it blocks the
- * day and it stays pressed in. Booked days are sapphire and cannot be changed.
+ * day and it stays pressed in. Booked days are yellow and cannot be changed.
  */
 export function MonthGrid({
   month,

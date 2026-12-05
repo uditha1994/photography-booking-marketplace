@@ -10,16 +10,14 @@ export function FindForm({
   categories,
   districts,
   values = {},
-  tone = 'paper',
   children,
 }: {
   categories: CategorySummary[];
   districts: District[];
   values?: { category?: string; district?: string; date?: string };
-  tone?: 'paper' | 'night';
   children?: ReactNode;
 }) {
-  const label = cn('block text-sm font-semibold', tone === 'night' && 'text-paper');
+  const label = 'block text-sm font-semibold';
   return (
     <form action="/find" method="get" className="grid gap-3 sm:grid-cols-3 sm:items-end">
       <div className="space-y-1">
@@ -71,13 +69,7 @@ export function FindForm({
         />
       </div>
       {children}
-      <button
-        type="submit"
-        className={cn(
-          buttonVariants({ variant: tone === 'night' ? 'light' : 'primary' }),
-          'sm:col-span-3 sm:justify-self-start',
-        )}
-      >
+      <button type="submit" className={cn(buttonVariants(), 'sm:col-span-3 sm:justify-self-start')}>
         Find photographers
       </button>
     </form>

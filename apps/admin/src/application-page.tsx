@@ -93,7 +93,7 @@ export function ApplicationPage() {
                 <img
                   src={documentUrl(id)}
                   alt={title}
-                  className="max-h-96 w-full rounded-control bg-sapphire-soft object-contain"
+                  className="max-h-96 w-full rounded-control bg-sunk object-contain"
                 />
                 <figcaption>{title}</figcaption>
               </figure>
@@ -111,7 +111,7 @@ export function ApplicationPage() {
                 src={photo.url}
                 alt={photo.altText}
                 loading="lazy"
-                className="aspect-square w-full rounded-control bg-sapphire-soft object-cover"
+                className="aspect-square w-full rounded-control bg-sunk object-cover"
               />
               <p className="text-ink-soft">{photo.category.name}</p>
             </li>

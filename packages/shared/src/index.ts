@@ -9,3 +9,4 @@ export * from './brand.js';
 export * from './availability.js';
 export * from './packages.js';
 export * from './marketplace.js';
+export * from './bookings.js';

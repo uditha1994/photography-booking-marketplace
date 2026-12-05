@@ -13,13 +13,11 @@ export const buttonVariants = cva(
     variants: {
       variant: {
         primary:
-          'bg-sapphire text-white shadow-[0_3px_0_var(--color-sapphire-deep)] hover:bg-sapphire-deep active:shadow-[0_1px_0_var(--color-sapphire-deep)]',
+          'bg-accent text-accent-ink shadow-[0_3px_0_var(--color-accent-deep)] hover:bg-[color-mix(in_oklab,var(--color-accent),white_20%)] active:shadow-[0_1px_0_var(--color-accent-deep)]',
         quiet:
-          'border border-line bg-surface text-ink shadow-[0_3px_0_var(--color-line)] hover:bg-sapphire-soft active:shadow-[0_1px_0_var(--color-line)]',
-        light:
-          'bg-paper text-night shadow-[0_3px_0_rgb(255_255_255/0.35)] hover:bg-lotus active:shadow-none',
+          'border border-line bg-surface text-ink shadow-[0_3px_0_var(--line)] hover:bg-sunk active:shadow-[0_1px_0_var(--line)]',
         danger:
-          'border border-alert bg-surface text-alert shadow-[0_3px_0_var(--color-alert)] hover:bg-lotus active:shadow-[0_1px_0_var(--color-alert)]',
+          'border border-alert bg-surface text-alert shadow-[0_3px_0_var(--alert)] hover:bg-alert-soft active:shadow-[0_1px_0_var(--alert)]',
       },
     },
     defaultVariants: { variant: 'primary' },

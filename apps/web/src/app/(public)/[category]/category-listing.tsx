@@ -54,12 +54,12 @@ export async function CategoryListing({
 
   return (
     <div className="space-y-10 pt-8">
-      <header className="on-night night-glow space-y-6 rounded-hero px-6 py-10 sm:px-10">
+      <header className="on-stage film-edge space-y-6 rounded-hero px-6 py-10 sm:px-10">
         <div className="space-y-2">
           <h1 className="text-5xl sm:text-6xl">
             {category.name} photographers in {place}
           </h1>
-          <p className="text-paper/85">
+          <p className="text-ink-soft">
             {listing.total === 1 ? '1 photographer' : `${listing.total} photographers`}
             {date ? ` free on ${longDate(date)}` : ''}. Every price comes with its package.
           </p>
@@ -68,7 +68,6 @@ export async function CategoryListing({
           categories={categories}
           districts={districts}
           values={{ category: category.slug, district: listing.district?.code, date }}
-          tone="night"
         >
           <details className="sm:col-span-3">
             <summary className="cursor-pointer font-semibold">More filters</summary>
@@ -131,7 +130,7 @@ export async function CategoryListing({
                     name="femaleLed"
                     value="true"
                     defaultChecked={filters.get('femaleLed') === 'true'}
-                    className="size-5 accent-padparadscha"
+                    className="size-5"
                   />
                   Female-led
                 </label>
@@ -141,7 +140,7 @@ export async function CategoryListing({
                     name="drone"
                     value="true"
                     defaultChecked={filters.get('drone') === 'true'}
-                    className="size-5 accent-padparadscha"
+                    className="size-5"
                   />
                   Drone licence
                 </label>

@@ -23,7 +23,7 @@ export function VendorFacts({
   return (
     <ul className="flex flex-wrap gap-1.5">
       {facts.map((fact) => (
-        <li key={fact} className="rounded-full bg-sapphire-soft px-2.5 py-0.5 text-sm text-night">
+        <li key={fact} className="rounded-full bg-sunk px-2.5 py-0.5 text-sm text-ink">
           {fact}
         </li>
       ))}

@@ -50,7 +50,7 @@ export default async function PackagesPage() {
                   <StatusPill tone={pill.tone}>{pill.label}</StatusPill>
                 </div>
                 <h2 className="text-3xl break-words">{item.title}</h2>
-                <p className="font-display text-4xl font-bold text-sapphire">
+                <p className="font-display text-4xl font-bold text-ink">
                   {formatRupees(item.priceCents)}
                 </p>
                 <p className="text-sm text-ink-soft">Deposit {formatRupees(item.depositCents)}</p>

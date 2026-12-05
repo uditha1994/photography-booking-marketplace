@@ -48,8 +48,11 @@ export function requestLogin(input: { email: string; password: string }): Promis
   });
 }
 
-export function requestVendorRegistration(input: RegisterVendorInput): Promise<Response> {
-  return fetch(apiUrl('/v1/auth/register/vendor'), {
+export function requestRegistration(
+  input: RegisterVendorInput,
+  role: 'vendor' | 'client',
+): Promise<Response> {
+  return fetch(apiUrl(`/v1/auth/register/${role}`), {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(input),

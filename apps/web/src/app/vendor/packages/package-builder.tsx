@@ -187,13 +187,13 @@ export function PackageBuilder({
                 .map(([key, field]) => (
                   <label
                     key={key}
-                    className="flex min-h-11 items-center gap-3 rounded-control border border-line px-3 has-checked:border-sapphire has-checked:bg-sapphire-soft"
+                    className="flex min-h-11 items-center gap-3 rounded-control border border-line px-3 has-checked:border-accent-deep has-checked:bg-accent-soft"
                   >
                     <input
                       type="checkbox"
                       name={key}
                       defaultChecked={initial?.attributes[key] === true}
-                      className="size-5 accent-sapphire"
+                      className="size-5"
                     />
                     {field.label}
                   </label>

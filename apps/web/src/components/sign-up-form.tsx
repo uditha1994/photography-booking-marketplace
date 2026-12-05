@@ -7,20 +7,31 @@ import { useRouter } from 'next/navigation';
 import { ActionForm } from '@/components/action-form';
 import { Field } from '@/components/field';
 import type { ActionResult } from '@/lib/action-result';
-import { registerVendor } from './actions';
 
-export function JoinForm() {
+/**
+ * Creates an account through a server action, then signs in and goes on to the
+ * destination. Used for photographers and for clients.
+ */
+export function SignUpForm({
+  register,
+  destination,
+  phoneHint,
+}: {
+  register: (form: FormData) => Promise<ActionResult>;
+  destination: string;
+  phoneHint: string;
+}) {
   const router = useRouter();
 
   async function join(form: FormData): Promise<ActionResult> {
-    const result = await registerVendor(form);
+    const result = await register(form);
     if (!result.ok) return result;
     const signedIn = await signIn('credentials', {
       email: form.get('email'),
       password: form.get('password'),
       redirect: false,
     });
-    router.replace(signedIn?.ok ? '/vendor' : '/sign-in');
+    router.replace(signedIn?.ok ? destination : '/sign-in');
     router.refresh();
     return result;
   }
@@ -40,7 +51,7 @@ export function JoinForm() {
           required
         />
       </Field>
-      <Field id="phone" label="Phone" hint="Clients do not see this until a booking is confirmed.">
+      <Field id="phone" label="Phone" hint={phoneHint}>
         <Input
           id="phone"
           name="phone"

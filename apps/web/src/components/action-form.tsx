@@ -12,6 +12,7 @@ interface ActionFormProps {
   /** Shown after success, for a form that stays on the page. */
   successMessage?: string;
   resetOnSuccess?: boolean;
+  submitVariant?: 'primary' | 'quiet' | 'danger';
   children?: ReactNode;
 }
 
@@ -22,6 +23,7 @@ export function ActionForm({
   pendingLabel,
   successMessage,
   resetOnSuccess = false,
+  submitVariant = 'primary',
   children,
 }: ActionFormProps) {
   const [result, setResult] = useState<ActionResult | null>(null);
@@ -66,7 +68,7 @@ export function ActionForm({
       <p role="status" className="empty:hidden">
         {result?.ok && successMessage}
       </p>
-      <Button type="submit" disabled={pending}>
+      <Button type="submit" variant={submitVariant} disabled={pending}>
         {pending ? pendingLabel : submitLabel}
       </Button>
     </form>

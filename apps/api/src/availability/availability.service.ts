@@ -7,7 +7,7 @@ import {
   todayInSriLanka,
   type UnavailableDay,
 } from '@pbm/shared';
-import type { AvailabilityBlock } from '../generated/prisma/client.js';
+import type { AvailabilityBlock, Prisma } from '../generated/prisma/client.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { requireApprovedVendor } from '../vendors/approved-vendor.js';
 
@@ -65,6 +65,33 @@ export class AvailabilityService {
       });
     }
     await this.prisma.availabilityBlock.delete({ where: { id: block.id } });
+  }
+
+  /** Whether nothing holds the day: no block by the vendor and no confirmed booking. */
+  async isFree(vendorId: string, date: Date): Promise<boolean> {
+    const block = await this.prisma.availabilityBlock.findUnique({
+      where: { vendorId_date: { vendorId, date } },
+      select: { id: true },
+    });
+    return !block;
+  }
+
+  /**
+   * Holds the day for a confirmed booking, inside the booking's transaction. Throws a
+   * unique-constraint error if anything already holds it, which rolls the booking back.
+   */
+  async holdForBooking(
+    vendorId: string,
+    date: Date,
+    bookingId: string,
+    tx: Prisma.TransactionClient,
+  ): Promise<void> {
+    await tx.availabilityBlock.create({ data: { vendorId, date, bookingId } });
+  }
+
+  /** Frees the day a cancelled booking held. */
+  async releaseBooking(bookingId: string, tx: Prisma.TransactionClient): Promise<void> {
+    await tx.availabilityBlock.deleteMany({ where: { bookingId } });
   }
 
   private requireBookableDay(day: string): void {
