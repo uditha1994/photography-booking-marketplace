@@ -19,8 +19,8 @@ src/
   app/
     (public)/        home, category and district pages, vendor profile, package
     (auth)/          sign-in, client sign-up, photographer join
-    account/         client dashboard, bookings and their detail
-    vendor/          studio: application, packages with live ticket preview, calendar, bookings
+    account/         client dashboard with the next booking, bookings and their detail
+    vendor/          studio: application, packages with live ticket preview, calendar, bookings, earnings
     bookings/        booking actions shared by both sides, and the slip pass-through
     api/auth/        Auth.js route
   lib/               API client, session helpers
@@ -35,6 +35,9 @@ src/
   visitor who signs up from a package page comes back to it.
 - Deposit slips are private. The page links to `/bookings/[reference]/deposits/[id]/slip`,
   a route handler that fetches the slip with the server-side token.
+- Each booking page has its message thread. The message box shows, as you type,
+  what the other side will see while contact details are hidden. The thread
+  reloads every 20 seconds while the page is in view.
 - `account` and `vendor` layouts check the role on the server. The API checks it
   again on every request, and that second check is the one that counts.
 

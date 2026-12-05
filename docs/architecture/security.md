@@ -50,6 +50,15 @@ Until a booking is confirmed, the API leaves phone numbers and email addresses o
 of every response and replaces ones typed into messages. Masking is applied where
 the response is built, never in the interface alone.
 
+- Messages are stored as written and masked on every read, for both sides. The
+  message box runs the same function as people type, to show what the other side
+  will see, but the API does not rely on it.
+- Emails about messages never include the text.
+- Integration tests check the booking detail, the list and the thread for the
+  other side's email and phone before confirmation.
+- A mask cannot catch everything, such as a number split across several messages.
+  Reports and admin review in week 7 are the backstop.
+
 ## Audit
 
 Admin actions write an `AuditLog` row: who, what, on which record, when.
@@ -58,7 +67,8 @@ Admin actions write an `AuditLog` row: who, what, on which record, when.
 
 `POST /v1/auth/register/vendor` creates a VENDOR account and nothing else: the
 role is not an input. It says when an email is taken, which sign-in does not.
-Email addresses are not verified until notifications arrive in week 6.
+Email addresses are not verified yet. Booking emails go to the address given at
+sign-up; verification comes before launch.
 
 ## Before launch
 

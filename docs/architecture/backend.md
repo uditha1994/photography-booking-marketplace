@@ -13,10 +13,10 @@ PostgreSQL.
 | `vendors` | Vendor profile, verification, portfolio, shortlist, public marketplace reads | Week 2, 4 |
 | `packages` | Packages and attribute validation | Week 3 |
 | `availability` | Blocked dates | Week 3 |
-| `bookings` | Booking, status history, deposit record, disputes | Week 5 |
+| `bookings` | Booking, status history, deposit record, vendor earnings, disputes | Week 5, 6 |
 | `billing` | Plans, subscriptions, commission rules (dormant) | Schema in week 1 |
 | `messaging` | Messages and contact masking | Week 6 |
-| `notifications` | Email | Week 6 |
+| `notifications` | Email outbox and sending | Week 6 |
 | `reviews` | Reviews | Week 7 |
 
 Modules that have no behaviour yet exist as empty Nest modules, so the boundary
@@ -127,7 +127,7 @@ other booking is not found.
 | --- | --- | --- |
 | `POST /v1/bookings` | Client | Request a package for a date, district and venue |
 | `GET /v1/bookings`, `GET /v1/bookings/:reference` | Both | List and detail |
-| `POST /v1/bookings/:reference/:action` | By the table | `accept`, `decline`, `cancel`, `confirm`, `complete`, with the status the screen showed as `from` |
+| `POST /v1/bookings/:reference/accept` and the other actions | By the table | `accept`, `decline`, `cancel`, `confirm`, `complete`, with the status the screen showed as `from` |
 | `POST /v1/bookings/:reference/deposits` | Client | The bank slip as multipart, with the amount and the payment date |
 | `POST /v1/bookings/:reference/deposits/:id/reject` | Vendor | The money did not arrive, so the client can send another slip |
 | `GET /v1/bookings/:reference/deposits/:id/slip` | Both | Streams the private slip |
@@ -147,6 +147,70 @@ other booking is not found.
   is zero on Free. `BillingService.commissionFor` finds the rate.
 - Email and phone numbers of the other side appear only on `CONFIRMED` and
   `COMPLETED` bookings.
+- Each action has its own route. A single `:reference/:action` route would also
+  catch `:reference/messages`.
+- The list carries `unreadMessages` for the reader and `depositSubmitted`, so
+  dashboards can say whose turn it is without opening each booking.
+
+## Messaging
+
+| Route | Who | What |
+| --- | --- | --- |
+| `GET /v1/bookings/:reference/messages` | Both | The thread. Reading it marks the other side's messages read |
+| `POST /v1/bookings/:reference/messages` | Both | A message of up to 2,000 characters |
+
+- `MessagingService` finds the booking through `BookingsService.access`, so the same
+  user filter applies and someone else's thread is not found.
+- Messages are stored as written. Until the booking is confirmed, every read passes
+  them through `maskContactDetails` from `packages/shared/src/messages.ts`, for both
+  sides, including the sender's own messages. Confirming reveals them without
+  rewriting anything.
+- The mask hides email addresses, also when spelt out with "at" and "dot", links,
+  messaging short links such as `wa.me`, `@handles`, phone numbers written as
+  digits with any separators, and seven or more number words in a row. Prices,
+  dates and times are left alone.
+- A thread takes messages while the booking is requested, accepted, confirmed or
+  completed. Declined, expired and cancelled threads can be read but answer
+  `409 THREAD_CLOSED` to a new message.
+- The web page reloads the thread every 20 seconds while it is in view. There is no
+  socket.
+
+## Notifications
+
+Email goes through a transactional outbox, `EmailOutbox`
+([ADR 0008](../adr/0008-email-outbox.md)).
+
+- A module that causes an email calls `NotificationsService.enqueue(tx, ...)` inside
+  its own transaction. The email exists only if the change was saved.
+- Each row has a `dedupeKey` of template, cause and recipient. The cause is the
+  booking event, deposit or message id, so a retried request never sends twice.
+- A worker inside the API claims due rows with `FOR UPDATE SKIP LOCKED` and leases
+  them for five minutes, so several API instances can run at once. A failed send
+  is retried after 1, 5 and 15 minutes, 1 hour and 4 hours, then marked `FAILED`.
+- The worker checks every `EMAIL_POLL_MS` and is also started right after a commit.
+  Tests set it to 0 and call `drain()`.
+- Emails never contain message text, only who wrote and a link. Masked details
+  cannot leak through an inbox.
+- A message emails the other side only when it starts a run of unread messages.
+
+| Template | To | When |
+| --- | --- | --- |
+| `booking.requested` | Vendor | A client requests a package |
+| `booking.accepted`, `declined`, `confirmed`, `completed` | Client | The vendor acts |
+| `booking.cancelled` | The other side | Either side cancels |
+| `booking.expired` | Client | A request expires unanswered |
+| `deposit.submitted` | Vendor | The client sends a slip |
+| `deposit.rejected` | Client | The vendor did not receive the money |
+| `message.received` | The other side | The first unread message in a run |
+
+## Vendor earnings
+
+`GET /v1/vendor/earnings` sums the vendor's own bookings: confirmed work still to
+come with deposits received and the balance due on the day, completed work, booked
+value by event month from five months back to six ahead, and over the last 90
+days how many requests were answered before they expired and the median time to
+answer. The platform holds no money, so this is a planning view, not a balance.
+Commission is not shown while billing is off.
 
 ## Vendor application
 

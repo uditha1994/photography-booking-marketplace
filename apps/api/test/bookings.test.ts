@@ -235,7 +235,8 @@ describe('invalid transitions', () => {
 
   it('rejects an unknown action and a wrong expected status', async () => {
     const reference = await bookingAt('REQUESTED');
-    await act(reference, 'approve', 'REQUESTED', vendor).expect(400);
+    // Each action has its own route, so an unknown one is not a route at all.
+    await act(reference, 'approve', 'REQUESTED', vendor).expect(404);
     await act(reference, 'accept', 'PAID', vendor).expect(400);
   });
 

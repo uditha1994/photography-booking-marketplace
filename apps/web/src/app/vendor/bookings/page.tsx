@@ -12,7 +12,10 @@ export default async function VendorBookingsPage() {
   await requireRole('VENDOR');
   const { items } = await fetchBookings();
   const requests = items.filter((item) => item.status === 'REQUESTED');
-  const upcoming = items.filter((item) => open.has(item.status) && item.status !== 'REQUESTED');
+  const slips = items.filter((item) => item.status === 'ACCEPTED' && item.depositSubmitted);
+  const upcoming = items.filter(
+    (item) => open.has(item.status) && item.status !== 'REQUESTED' && !slips.includes(item),
+  );
   const past = items.filter((item) => !open.has(item.status));
 
   return (
@@ -27,6 +30,7 @@ export default async function VendorBookingsPage() {
       )}
       {[
         { id: 'requests', title: 'New requests', list: requests },
+        { id: 'slips', title: 'Deposit slips to check', list: slips },
         { id: 'upcoming', title: 'Accepted and confirmed', list: upcoming },
         { id: 'past', title: 'Closed', list: past },
       ]

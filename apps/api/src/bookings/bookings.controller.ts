@@ -25,7 +25,14 @@ import {
 import type { Response } from 'express';
 import { CurrentUser, Roles } from '../common/decorators.js';
 import { ZodPipe } from '../common/zod.pipe.js';
+import { ActionInPath } from './action-in-path.js';
 import { BookingsService } from './bookings.service.js';
+
+/**
+ * One route per action rather than `:reference/:action`, which would also catch
+ * sibling routes such as `:reference/messages`.
+ */
+const TRANSITION_PATHS = BookingAction.options.map((action) => `:reference/${action}`);
 
 /**
  * Bookings for the two people in them. Every lookup filters by the signed-in user, so
@@ -99,12 +106,12 @@ export class BookingsController {
   }
 
   /** accept, decline, cancel, confirm or complete. The body names the status it leaves. */
-  @Post(':reference/:action')
+  @Post(TRANSITION_PATHS)
   @HttpCode(200)
   transition(
     @CurrentUser() user: SessionUser,
     @Param('reference') reference: string,
-    @Param('action', new ZodPipe(BookingAction)) action: BookingAction,
+    @ActionInPath(new ZodPipe(BookingAction)) action: BookingAction,
     @Body(new ZodPipe(BookingTransitionInput)) input: BookingTransitionInput,
   ): Promise<BookingDetail> {
     return this.bookings.transition(user, reference, action, input);

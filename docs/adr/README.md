@@ -9,3 +9,4 @@
 | [0005](0005-toolchain.md) | Toolchain versions |
 | [0006](0006-branching.md) | Branching |
 | [0007](0007-uploads.md) | Uploads pass through the API |
+| [0008](0008-email-outbox.md) | Email through an outbox in the database |

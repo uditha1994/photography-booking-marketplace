@@ -10,3 +10,5 @@ export * from './availability.js';
 export * from './packages.js';
 export * from './marketplace.js';
 export * from './bookings.js';
+export * from './messages.js';
+export * from './earnings.js';

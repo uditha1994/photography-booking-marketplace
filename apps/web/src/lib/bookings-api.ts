@@ -1,5 +1,5 @@
 import 'server-only';
-import type { BookingDetail, BookingList } from '@pbm/shared';
+import type { BookingDetail, BookingList, MessageThread } from '@pbm/shared';
 import { redirect } from 'next/navigation';
 import { apiUrl } from './api';
 import { readAccessToken } from './session';
@@ -33,4 +33,12 @@ export async function fetchBooking(reference: string): Promise<BookingDetail | n
   if (response.status === 404) return null;
   if (!response.ok) throw new Error(`Booking request failed with ${response.status}`);
   return (await response.json()) as BookingDetail;
+}
+
+/** The messages on a booking the reader is in. Opening them marks them read. */
+export async function fetchThread(reference: string): Promise<MessageThread> {
+  if (!BOOKING_REFERENCE.test(reference)) throw new Error('Not a booking reference');
+  const response = await bookingsApi(`/${reference}/messages`);
+  if (!response.ok) throw new Error(`Messages request failed with ${response.status}`);
+  return (await response.json()) as MessageThread;
 }
