@@ -117,6 +117,7 @@ model Vendor {
   displayName    String
   bio            String?
   status         VendorStatus @default(DRAFT)
+  statusReason   String? // shown to the vendor while suspended
   baseDistrictId String       @db.Uuid
   travelRadiusKm Int          @default(0)
   languages      String[] // ISO 639-1: si, ta, en
@@ -137,6 +138,7 @@ model Vendor {
   bookings       Booking[]
   shortlistedBy  ShortlistItem[]
   subscriptions  Subscription[]
+  reviews        Review[]
 
   @@index([vendorTypeId, status])
 }
@@ -349,14 +351,21 @@ model Message {
 }
 
 model Review {
-  id        String   @id @default(uuid()) @db.Uuid
-  bookingId String   @unique @db.Uuid
-  rating    Int
-  comment   String?
-  isHidden  Boolean  @default(false)
-  createdAt DateTime @default(now()) @db.Timestamptz(3)
+  id           String    @id @default(uuid()) @db.Uuid
+  bookingId    String    @unique @db.Uuid
+  vendorId     String    @db.Uuid // copied from the booking, for the vendor's public list
+  rating       Int // 1 to 5, checked by the database
+  comment      String?
+  replyBody    String? // the vendor's one public answer
+  repliedAt    DateTime? @db.Timestamptz(3)
+  isHidden     Boolean   @default(false)
+  hiddenReason String? // why an admin took it down
+  createdAt    DateTime  @default(now()) @db.Timestamptz(3)
 
   booking Booking @relation(fields: [bookingId], references: [id])
+  vendor  Vendor  @relation(fields: [vendorId], references: [id])
+
+  @@index([vendorId, isHidden, createdAt])
 }
 
 enum DisputeStatus {
@@ -364,16 +373,25 @@ enum DisputeStatus {
   RESOLVED
 }
 
+enum DisputeCategory {
+  NO_SHOW
+  DEPOSIT
+  DELIVERY
+  CONDUCT
+  OTHER
+}
+
 model Dispute {
-  id         String        @id @default(uuid()) @db.Uuid
-  bookingId  String        @db.Uuid
-  openedById String        @db.Uuid
+  id         String          @id @default(uuid()) @db.Uuid
+  bookingId  String          @db.Uuid
+  openedById String          @db.Uuid
+  category   DisputeCategory @default(OTHER)
   reason     String
-  status     DisputeStatus @default(OPEN)
+  status     DisputeStatus   @default(OPEN)
   notes      String?
   resolution String?
-  createdAt  DateTime      @default(now()) @db.Timestamptz(3)
-  resolvedAt DateTime?     @db.Timestamptz(3)
+  createdAt  DateTime        @default(now()) @db.Timestamptz(3)
+  resolvedAt DateTime?       @db.Timestamptz(3)
 
   booking  Booking @relation(fields: [bookingId], references: [id])
   openedBy User    @relation(fields: [openedById], references: [id])
