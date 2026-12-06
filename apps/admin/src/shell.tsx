@@ -7,6 +7,10 @@ import { SignInPage } from './sign-in-page';
 
 const sections = [
   { to: '/', label: 'Vendor applications' },
+  { to: '/disputes', label: 'Disputes' },
+  { to: '/reviews', label: 'Reviews' },
+  { to: '/vendors', label: 'Vendors' },
+  { to: '/metrics', label: 'Metrics' },
   { to: '/categories', label: 'Categories' },
   { to: '/feature-flags', label: 'Feature flags' },
 ];

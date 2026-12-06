@@ -8,7 +8,7 @@ import { ActionButton } from '@/components/action-button';
 import { ActionForm } from '@/components/action-form';
 import { BookingView } from '@/components/booking-view';
 import { Field } from '@/components/field';
-import { fetchBooking, fetchThread } from '@/lib/bookings-api';
+import { fetchBooking, fetchReview, fetchThread } from '@/lib/bookings-api';
 import { moment } from '@/lib/dates';
 import { requireRole } from '@/lib/session';
 
@@ -22,7 +22,10 @@ export default async function VendorBookingPage({
   await requireRole('VENDOR');
   const booking = await fetchBooking((await params).reference);
   if (!booking) notFound();
-  const thread = await fetchThread(booking.reference);
+  const [thread, review] = await Promise.all([
+    fetchThread(booking.reference),
+    fetchReview(booking.reference),
+  ]);
   const { reference, status, clientName, actions } = booking;
   const change = (action: 'accept' | 'decline' | 'cancel' | 'confirm' | 'complete') =>
     changeBooking.bind(null, reference, action, status);
@@ -36,6 +39,7 @@ export default async function VendorBookingPage({
       <BookingView
         booking={booking}
         thread={thread}
+        review={review}
         next={
           <>
             {status === 'REQUESTED' && (

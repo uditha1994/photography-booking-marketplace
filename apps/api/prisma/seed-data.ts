@@ -70,10 +70,24 @@ export async function seedReferenceData(prisma: PrismaClient): Promise<void> {
       description: 'Shows plans and billing, and charges commission at payout',
     },
   });
+  // Off until the launch condition is met: clients can browse but not request.
+  await prisma.featureFlag.upsert({
+    where: { key: 'CLIENT_BOOKINGS_OPEN' },
+    update: {},
+    create: {
+      key: 'CLIENT_BOOKINGS_OPEN',
+      description: 'Lets clients send booking requests. Off while photographers are onboarded',
+    },
+  });
 }
 
 /** One account per role, for local work and staging. */
 export async function seedDemoAccounts(prisma: PrismaClient, password: string): Promise<void> {
+  // Local work and staging need the whole flow, so bookings are open here.
+  await prisma.featureFlag.update({
+    where: { key: 'CLIENT_BOOKINGS_OPEN' },
+    data: { enabled: true },
+  });
   const passwordHash = await hashPassword(password);
   const accounts = [
     { email: 'admin@example.test', name: 'Demo Admin', role: 'ADMIN' },

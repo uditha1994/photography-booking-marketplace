@@ -120,7 +120,7 @@ export const BookingEventView = z.object({
   fromStatus: BookingStatus.nullable(),
   toStatus: BookingStatus,
   /** Who made the change. Null when the system expired a request. */
-  by: BookingParty.nullable(),
+  by: z.enum(['CLIENT', 'VENDOR', 'ADMIN']).nullable(),
   note: z.string().nullable(),
   at: z.iso.datetime(),
 });
@@ -155,6 +155,49 @@ export type BookingSummary = z.infer<typeof BookingSummary>;
 export const BookingList = z.object({ items: z.array(BookingSummary) });
 export type BookingList = z.infer<typeof BookingList>;
 
+export const DisputeCategory = z.enum(['NO_SHOW', 'DEPOSIT', 'DELIVERY', 'CONDUCT', 'OTHER']);
+export type DisputeCategory = z.infer<typeof DisputeCategory>;
+
+export const DISPUTE_CATEGORY_LABELS: Record<DisputeCategory, string> = {
+  NO_SHOW: 'Did not turn up',
+  DEPOSIT: 'Deposit or payment',
+  DELIVERY: 'Photos late or not as agreed',
+  CONDUCT: 'Behaviour or safety',
+  OTHER: 'Something else',
+};
+
+/** Bookings that can be reported: something was agreed, so something can go wrong. */
+export const DISPUTABLE_STATUSES: readonly BookingStatus[] = [
+  'ACCEPTED',
+  'CONFIRMED',
+  'COMPLETED',
+  'CANCELLED',
+];
+/** Days after the event that a problem can still be reported. */
+export const DISPUTE_WINDOW_DAYS = 60;
+
+export const DisputeInput = z.object({
+  category: DisputeCategory,
+  reason: z
+    .string()
+    .trim()
+    .min(20, 'Say what happened in a sentence or two')
+    .max(2000, 'Keep it under 2,000 characters'),
+});
+export type DisputeInput = z.infer<typeof DisputeInput>;
+
+export const DisputeView = z.object({
+  id: z.uuid(),
+  category: DisputeCategory,
+  reason: z.string(),
+  status: z.enum(['OPEN', 'RESOLVED']),
+  openedBy: BookingParty,
+  createdAt: z.iso.datetime(),
+  resolution: z.string().nullable(),
+  resolvedAt: z.iso.datetime().nullable(),
+});
+export type DisputeView = z.infer<typeof DisputeView>;
+
 export const BookingDetail = BookingSummary.extend({
   /** Which side the reader is on. */
   viewer: BookingParty,
@@ -169,6 +212,9 @@ export const BookingDetail = BookingSummary.extend({
   actions: z.array(BookingAction),
   /** Whether the client can send a deposit slip now. */
   canSubmitDeposit: z.boolean(),
+  disputes: z.array(DisputeView),
+  /** Whether the reader can report a problem now. */
+  canDispute: z.boolean(),
 });
 export type BookingDetail = z.infer<typeof BookingDetail>;
 

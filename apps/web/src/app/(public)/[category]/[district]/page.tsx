@@ -16,6 +16,7 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
     ? {
         title: `${categoryName} photographers in ${districtName}`,
         description: `Compare ${categoryName.toLowerCase()} photography packages in ${districtName}, with every inclusion stated.`,
+        alternates: { canonical: `/${category}/${district}` },
       }
     : {};
 }

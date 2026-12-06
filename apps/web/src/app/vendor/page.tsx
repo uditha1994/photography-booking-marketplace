@@ -55,6 +55,15 @@ export default async function VendorPage() {
           <p className="whitespace-pre-line">{application.rejectionReason}</p>
         </section>
       )}
+      {application.status === 'SUSPENDED' && application.statusReason && (
+        <section className="rounded-panel bg-alert-soft p-5">
+          <h2 className="text-2xl">Why</h2>
+          <p className="whitespace-pre-line">{application.statusReason}</p>
+          <p className="mt-3 text-ink-soft">
+            Bookings you already have stay as they are. Reply to the email we sent to talk it over.
+          </p>
+        </section>
+      )}
       {application.status === 'APPROVED' && (
         <ul className="grid gap-5 sm:grid-cols-2" style={{ perspective: '1200px' }}>
           {[

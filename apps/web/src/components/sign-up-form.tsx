@@ -4,6 +4,7 @@ import { PASSWORD_MIN_LENGTH } from '@pbm/shared';
 import { Input } from '@pbm/ui';
 import { signIn } from 'next-auth/react';
 import { useRouter } from 'next/navigation';
+import Link from 'next/link';
 import { ActionForm } from '@/components/action-form';
 import { Field } from '@/components/field';
 import type { ActionResult } from '@/lib/action-result';
@@ -77,6 +78,10 @@ export function SignUpForm({
           required
         />
       </Field>
+      <p className="text-sm text-ink-soft">
+        Creating an account means you agree to the <Link href="/terms">terms of use</Link> and have
+        read the <Link href="/privacy">privacy notice</Link>.
+      </p>
     </ActionForm>
   );
 }

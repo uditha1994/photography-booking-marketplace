@@ -57,11 +57,17 @@ the response is built, never in the interface alone.
 - Integration tests check the booking detail, the list and the thread for the
   other side's email and phone before confirmation.
 - A mask cannot catch everything, such as a number split across several messages.
-  Reports and admin review in week 7 are the backstop.
+  Reports are the backstop: the admin dispute view shows the messages as written,
+  and each opening of it is audited.
+- Public review text passes through the same mask on every read, in every
+  status, and names the author by first name and last initial.
 
 ## Audit
 
-Admin actions write an `AuditLog` row: who, what, on which record, when.
+Admin actions write an `AuditLog` row: who, what, on which record, when. That
+includes reads of sensitive records (identity documents, dispute details with raw
+messages), review moderation, suspension and reinstatement, dispute notes and
+decisions, and every feature flag change.
 
 ## Vendor sign-up
 

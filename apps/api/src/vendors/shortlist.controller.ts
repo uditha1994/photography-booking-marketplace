@@ -2,6 +2,7 @@ import { Controller, Delete, Get, HttpCode, NotFoundException, Param, Put } from
 import { Language, type SessionUser, type Shortlist } from '@pbm/shared';
 import { CurrentUser, Roles } from '../common/decorators.js';
 import { PrismaService } from '../prisma/prisma.service.js';
+import { ReviewsService } from '../reviews/reviews.service.js';
 import { StorageService } from '../storage/storage.service.js';
 import { visiblePackage } from './marketplace.service.js';
 
@@ -12,6 +13,7 @@ export class ShortlistController {
   constructor(
     private readonly prisma: PrismaService,
     private readonly storage: StorageService,
+    private readonly reviews: ReviewsService,
   ) {}
 
   @Get()
@@ -29,6 +31,7 @@ export class ShortlistController {
         },
       },
     });
+    const trust = await this.reviews.trust(rows.map((row) => row.vendorId));
     return {
       items: rows.map(({ vendor }) => {
         const cover = vendor.portfolioItems[0];
@@ -44,6 +47,8 @@ export class ShortlistController {
           cover: cover ? { url: this.storage.publicUrl(cover.file), altText: cover.altText } : null,
           services: [...new Set(vendor.packages.map((item) => item.category.name))].sort(),
           packageCount: vendor.packages.length,
+          rating: trust.get(vendor.id)!.rating,
+          completedBookings: trust.get(vendor.id)!.completedBookings,
         };
       }),
     };
