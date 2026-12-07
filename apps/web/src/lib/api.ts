@@ -41,10 +41,22 @@ export async function fetchMe(accessToken: string): Promise<SessionUser | null> 
   return (await response.json()) as SessionUser;
 }
 
-export function requestLogin(input: { email: string; password: string }): Promise<Response> {
+/**
+ * Passes on the chain of addresses this server was told, so the API's per-address
+ * limits count the visitor rather than this server. The API trusts it only from
+ * the proxies named in its TRUST_PROXY.
+ */
+function forwarded(chain: string | null | undefined): Record<string, string> {
+  return chain ? { 'X-Forwarded-For': chain } : {};
+}
+
+export function requestLogin(
+  input: { email: string; password: string },
+  forwardedFor?: string | null,
+): Promise<Response> {
   return fetch(apiUrl('/v1/auth/login'), {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
+    headers: { 'Content-Type': 'application/json', ...forwarded(forwardedFor) },
     body: JSON.stringify(input),
     cache: 'no-store',
   });
@@ -53,10 +65,11 @@ export function requestLogin(input: { email: string; password: string }): Promis
 export function requestRegistration(
   input: RegisterVendorInput,
   role: 'vendor' | 'client',
+  forwardedFor?: string | null,
 ): Promise<Response> {
   return fetch(apiUrl(`/v1/auth/register/${role}`), {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
+    headers: { 'Content-Type': 'application/json', ...forwarded(forwardedFor) },
     body: JSON.stringify(input),
     cache: 'no-store',
   });
