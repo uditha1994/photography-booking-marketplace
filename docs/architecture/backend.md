@@ -34,7 +34,7 @@ is visible before the code arrives.
 
 ```mermaid
 flowchart LR
-    R["Request"] --> H["helmet, CORS,<br/>origin check"] --> G1["AuthGuard<br/>token, user still active"] --> G2["RolesGuard"] --> P["ZodPipe<br/>shared schema"] --> C["Controller"] --> S["Service"] --> D["Prisma"]
+    R["Request"] --> H["helmet, CORS,<br/>origin check"] --> G1["AuthGuard<br/>token, user still active"] --> G2["RolesGuard"] --> G3["RateLimitGuard"] --> P["ZodPipe<br/>shared schema"] --> C["Controller"] --> S["Service"] --> D["Prisma"]
     S -. error .-> F["Error filter"]
 ```
 
@@ -43,6 +43,11 @@ flowchart LR
 - Input is validated with a schema from `packages/shared`. There is no second
   definition of a shape in the API.
 - Errors share one body: `{ "error": { "code", "message", "details"? } }`.
+- A route that someone could abuse by repeating it carries
+  `@RateLimit([LIMITS.x, 'user' | 'ip' | 'email'])`. The limits live in
+  `src/rate-limit/limits.ts`.
+- Uploaded images are stored only as `StorageService.saveImage` encodes them
+  again, without their metadata.
 
 ## API conventions
 
@@ -331,4 +336,7 @@ correctness.
 
 Unit tests sit beside the code. Integration tests run the real Nest application
 against PostgreSQL, because guards, constraints and transactions are what they
-need to prove.
+need to prove. Rate limits are off in tests except in `rate-limits.test.ts`,
+which turns them on through `startTestApp([], { RATE_LIMITS: 'on' })`.
+`route-access.test.ts` must pass for every new route. The browser tests are
+described in [infrastructure](infrastructure.md#continuous-integration).

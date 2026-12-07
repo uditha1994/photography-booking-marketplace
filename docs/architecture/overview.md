@@ -52,6 +52,7 @@ apps/
 packages/
   shared/     Zod schemas, types, constants used by every application
   ui/         React components used by web and admin
+e2e/          Playwright tests of the built web app and API
 docs/         Architecture and decisions
 ```
 
