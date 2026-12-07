@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { IsoDate } from './availability.js';
 import { Language } from './enums.js';
+import { RatingBrief, VendorReviews } from './reviews.js';
 
 export const LISTING_PAGE_SIZE = 12;
 
@@ -66,6 +67,9 @@ export const ListingCard = z.object({
   cover: Photo.nullable(),
   services: z.array(z.string()),
   packages: PackageSpread,
+  rating: RatingBrief,
+  /** Bookings completed through the platform. */
+  completedBookings: z.number().int(),
 });
 export type ListingCard = z.infer<typeof ListingCard>;
 
@@ -107,6 +111,8 @@ export const PublicVendor = z.object({
   memberSince: z.iso.datetime(),
   portfolio: z.array(Photo.extend({ category: z.string() })),
   packages: z.array(PublicPackage),
+  reviews: VendorReviews,
+  completedBookings: z.number().int(),
 });
 export type PublicVendor = z.infer<typeof PublicVendor>;
 
@@ -115,6 +121,12 @@ export const PublicPackageDetail = z.object({
   package: PublicPackage,
 });
 export type PublicPackageDetail = z.infer<typeof PublicPackageDetail>;
+
+/** The vendor profiles a search engine should know about. */
+export const SitemapVendors = z.object({
+  items: z.array(z.object({ slug: z.string(), updatedAt: z.iso.datetime() })),
+});
+export type SitemapVendors = z.infer<typeof SitemapVendors>;
 
 /** Whether a vendor is free on one date. */
 export const DateCheck = z.object({ date: IsoDate, available: z.boolean() });

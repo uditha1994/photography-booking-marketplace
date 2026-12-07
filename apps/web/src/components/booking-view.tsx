@@ -1,6 +1,8 @@
 import {
+  BRAND,
   type BookingDetail,
   type BookingEventView,
+  type BookingReview,
   type BookingStatus,
   formatRupees,
   type MessageThread as Thread,
@@ -9,8 +11,10 @@ import { PrintStack } from '@pbm/ui';
 import type { ReactNode } from 'react';
 import { longDate, moment } from '@/lib/dates';
 import { BookingStatusPill } from './booking-status';
+import { DisputePanel } from './dispute-panel';
 import { MessageThread } from './message-thread';
 import { PackageTicket } from './package-ticket';
+import { ReviewPanel } from './review-panel';
 
 const happened: Record<BookingStatus, string> = {
   REQUESTED: 'Request sent',
@@ -31,21 +35,24 @@ const depositState = {
 function who(event: BookingEventView, booking: BookingDetail): string {
   if (!event.by) return '';
   if (event.by === booking.viewer) return ' by you';
+  if (event.by === 'ADMIN') return ` by ${BRAND.name}`;
   return event.by === 'CLIENT' ? ` by ${booking.clientName}` : ` by ${booking.vendor.displayName}`;
 }
 
 /**
  * One booking for either side: the package as it was booked, what happens next, the
- * messages, the deposit, and every change in order. `next` holds the controls for the
+ * review, the messages, the deposit, any reported problem, and every change in order. `next` holds the controls for the
  * reader's side.
  */
 export function BookingView({
   booking,
   thread,
+  review,
   next,
 }: {
   booking: BookingDetail;
   thread: Thread;
+  review: BookingReview;
   next: ReactNode;
 }) {
   const other = booking.viewer === 'CLIENT' ? booking.vendor.displayName : booking.clientName;
@@ -74,6 +81,8 @@ export function BookingView({
           </h2>
           {next}
         </section>
+
+        <ReviewPanel booking={booking} review={review} />
 
         <MessageThread reference={booking.reference} thread={thread} otherName={other} />
 
@@ -134,6 +143,8 @@ export function BookingView({
             </ul>
           </section>
         )}
+
+        <DisputePanel booking={booking} />
 
         <section aria-labelledby="history" className="space-y-3">
           <h2 id="history" className="text-3xl">

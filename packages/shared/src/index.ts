@@ -12,3 +12,5 @@ export * from './marketplace.js';
 export * from './bookings.js';
 export * from './messages.js';
 export * from './earnings.js';
+export * from './reviews.js';
+export * from './disputes.js';

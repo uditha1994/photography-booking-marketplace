@@ -5,7 +5,9 @@ import { notFound } from 'next/navigation';
 import { DateCheckForm } from '@/components/date-check';
 import { PackageTicket } from '@/components/package-ticket';
 import { ShortlistButton } from '@/components/shortlist-button';
+import { TrustLine } from '@/components/trust-line';
 import { VendorFacts } from '@/components/vendor-facts';
+import { VendorReviews } from '@/components/vendor-reviews';
 import { fetchPublicVendor } from '@/lib/api';
 import { fetchShortlist } from '@/lib/client-api';
 import { getCurrentUser } from '@/lib/session';
@@ -20,6 +22,13 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
     ? {
         title: `${vendor.displayName}, ${vendor.vendorType.labelSingular.toLowerCase()} in ${vendor.baseDistrict.name}`,
         description: vendor.bio.slice(0, 160),
+        alternates: { canonical: `/photographers/${vendor.slug}` },
+        openGraph: {
+          type: 'profile',
+          images: vendor.portfolio
+            .slice(0, 1)
+            .map((photo) => ({ url: photo.url, alt: photo.altText })),
+        },
       }
     : {};
 }
@@ -56,6 +65,7 @@ export default async function VendorProfilePage({
           </p>
           <h1 className="text-6xl sm:text-7xl">{vendor.displayName}</h1>
           <p className="max-w-prose whitespace-pre-line text-ink-soft">{vendor.bio}</p>
+          <TrustLine rating={vendor.reviews.summary} completedBookings={vendor.completedBookings} />
           <VendorFacts {...vendor} />
         </div>
         <div className="space-y-4">
@@ -115,6 +125,12 @@ export default async function VendorProfilePage({
           </ul>
         )}
       </section>
+
+      <VendorReviews
+        reviews={vendor.reviews}
+        vendorName={vendor.displayName}
+        completedBookings={vendor.completedBookings}
+      />
 
       {vendor.portfolio.length > 0 && (
         <section aria-labelledby="work" className="space-y-6">

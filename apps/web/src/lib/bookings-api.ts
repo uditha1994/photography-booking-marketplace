@@ -1,5 +1,5 @@
 import 'server-only';
-import type { BookingDetail, BookingList, MessageThread } from '@pbm/shared';
+import type { BookingDetail, BookingList, BookingReview, MessageThread } from '@pbm/shared';
 import { redirect } from 'next/navigation';
 import { apiUrl } from './api';
 import { readAccessToken } from './session';
@@ -41,4 +41,12 @@ export async function fetchThread(reference: string): Promise<MessageThread> {
   const response = await bookingsApi(`/${reference}/messages`);
   if (!response.ok) throw new Error(`Messages request failed with ${response.status}`);
   return (await response.json()) as MessageThread;
+}
+
+/** The review on a booking, and whether the reader can write or answer it. */
+export async function fetchReview(reference: string): Promise<BookingReview> {
+  if (!BOOKING_REFERENCE.test(reference)) throw new Error('Not a booking reference');
+  const response = await bookingsApi(`/${reference}/review`);
+  if (!response.ok) throw new Error(`Review request failed with ${response.status}`);
+  return (await response.json()) as BookingReview;
 }

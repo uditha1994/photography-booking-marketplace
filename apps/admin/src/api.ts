@@ -1,13 +1,23 @@
 import {
   AdminCategoryList,
+  AdminDisputeDetail,
+  AdminDisputeList,
+  AdminMetrics,
+  AdminReviewList,
+  AdminVendorList,
   ApiError,
   type CategoryUpdate,
+  type DisputeResolveInput,
   type ApplicationDecision,
   ApplicationDetail,
   ApplicationList,
   FeatureFlagList,
+  type FeatureFlagKey,
   type LoginInput,
+  type ReviewModeration,
   SessionUser,
+  type VendorStatus,
+  type VendorStatusChange,
 } from '@pbm/shared';
 import type { z } from 'zod';
 
@@ -33,6 +43,10 @@ function postJson(body: unknown): RequestInit {
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(body),
   };
+}
+
+function putJson(body: unknown): RequestInit {
+  return { ...postJson(body), method: 'PUT' };
 }
 
 async function send(path: string, init?: RequestInit): Promise<Response> {
@@ -107,4 +121,66 @@ export function updateCategory(id: string, update: CategoryUpdate) {
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(update),
   });
+}
+
+export function setFeatureFlag(key: FeatureFlagKey, enabled: boolean) {
+  return read(
+    FeatureFlagList,
+    `/v1/admin/feature-flags/${encodeURIComponent(key)}`,
+    putJson({ enabled }),
+  );
+}
+
+export function fetchMetrics() {
+  return read(AdminMetrics, '/v1/admin/metrics');
+}
+
+export function fetchDisputes(status: 'OPEN' | 'RESOLVED') {
+  return read(AdminDisputeList, `/v1/admin/disputes?status=${status}`);
+}
+
+/** The full record with messages as written. Each read is audited. */
+export function fetchDispute(id: string) {
+  return read(AdminDisputeDetail, `/v1/admin/disputes/${encodeURIComponent(id)}`);
+}
+
+export function saveDisputeNotes(id: string, notes: string) {
+  return read(
+    AdminDisputeDetail,
+    `/v1/admin/disputes/${encodeURIComponent(id)}/notes`,
+    putJson({ notes }),
+  );
+}
+
+export function resolveDispute(id: string, input: DisputeResolveInput) {
+  return read(
+    AdminDisputeDetail,
+    `/v1/admin/disputes/${encodeURIComponent(id)}/resolve`,
+    postJson(input),
+  );
+}
+
+export function fetchReviews(hidden: boolean | null) {
+  const query = hidden === null ? '' : `?hidden=${hidden}`;
+  return read(AdminReviewList, `/v1/admin/reviews${query}`);
+}
+
+export function moderateReview(id: string, moderation: ReviewModeration) {
+  return read(
+    AdminReviewList,
+    `/v1/admin/reviews/${encodeURIComponent(id)}/moderation`,
+    putJson(moderation),
+  );
+}
+
+export function fetchVendors(status: VendorStatus) {
+  return read(AdminVendorList, `/v1/admin/vendors?status=${status}`);
+}
+
+export function changeVendorStatus(vendorId: string, change: VendorStatusChange) {
+  return read(
+    ApplicationDetail,
+    `/v1/admin/vendors/${encodeURIComponent(vendorId)}/status`,
+    postJson(change),
+  );
 }

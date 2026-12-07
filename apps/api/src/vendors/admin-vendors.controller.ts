@@ -11,11 +11,14 @@ import {
   StreamableFile,
 } from '@nestjs/common';
 import {
+  type AdminVendorList,
+  AdminVendorQuery,
   ApplicationDecision,
   type ApplicationDetail,
   type ApplicationList,
   ApplicationListQuery,
   type SessionUser,
+  VendorStatusChange,
 } from '@pbm/shared';
 import type { Response } from 'express';
 import { CurrentUser, Roles } from '../common/decorators.js';
@@ -51,6 +54,21 @@ export class AdminVendorsController {
     @Body(new ZodPipe(ApplicationDecision)) input: ApplicationDecision,
   ): Promise<ApplicationDetail> {
     return this.reviews.decide(user.id, vendorId, input);
+  }
+
+  @Get('vendors')
+  vendors(@Query(new ZodPipe(AdminVendorQuery)) query: AdminVendorQuery): Promise<AdminVendorList> {
+    return this.reviews.listVendors(query.status);
+  }
+
+  @Post('vendors/:vendorId/status')
+  @HttpCode(200)
+  changeStatus(
+    @CurrentUser() user: SessionUser,
+    @Param('vendorId', ParseUUIDPipe) vendorId: string,
+    @Body(new ZodPipe(VendorStatusChange)) input: VendorStatusChange,
+  ): Promise<ApplicationDetail> {
+    return this.reviews.changeStatus(user.id, vendorId, input);
   }
 
   /** Streams the document, so there is no link that works without the session. */

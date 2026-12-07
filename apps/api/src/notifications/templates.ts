@@ -12,6 +12,9 @@ export const EmailTemplate = z.enum([
   'deposit.submitted',
   'deposit.rejected',
   'message.received',
+  'review.received',
+  'dispute.opened',
+  'dispute.resolved',
 ]);
 export type EmailTemplate = z.infer<typeof EmailTemplate>;
 
@@ -30,6 +33,10 @@ export const BookingEmailData = z.object({
   /** Who acted, as the recipient would name them. */
   actorName: z.string().optional(),
   note: z.string().optional(),
+  /** A review's stars. */
+  rating: z.number().int().min(1).max(5).optional(),
+  /** A dispute's category, as people read it. */
+  category: z.string().optional(),
 });
 export type BookingEmailData = z.infer<typeof BookingEmailData>;
 
@@ -132,9 +139,12 @@ function content(template: EmailTemplate, data: BookingEmailData): Content {
       };
     case 'booking.completed':
       return {
-        subject: `Your booking with ${data.vendorName} is complete`,
-        lines: [`${data.vendorName} marked your booking on ${date} as complete. Thank you.`],
-        action: 'See the booking',
+        subject: `How was ${data.vendorName}?`,
+        lines: [
+          `${data.vendorName} marked your booking on ${date} as complete. Thank you for booking through ${BRAND.name}.`,
+          'A review helps the next client choose. Only clients with a completed booking can write one.',
+        ],
+        action: 'Write a review',
       };
     case 'deposit.submitted':
       return {
@@ -153,6 +163,33 @@ function content(template: EmailTemplate, data: BookingEmailData): Content {
           'Check the transfer with your bank, then send the slip again.',
         ],
         action: 'Send the slip again',
+      };
+    case 'review.received':
+      return {
+        subject: `${data.clientName} reviewed your booking for ${date}`,
+        lines: [
+          `${data.clientName} gave ${data.rating ?? 0} out of 5 stars for "${data.packageTitle}".`,
+          'You can answer once, in public, below the review.',
+        ],
+        action: 'Read the review',
+      };
+    case 'dispute.opened':
+      return {
+        subject: `A problem was reported on booking ${data.reference}`,
+        lines: [
+          `${data.actorName ?? 'The other side'} reported a problem with the booking for ${date}: ${data.category ?? 'something else'}.`,
+          `${BRAND.name} will look at the booking and its messages and write to you both. You can add to the conversation on the booking page.`,
+        ],
+        action: 'See the booking',
+      };
+    case 'dispute.resolved':
+      return {
+        subject: `The report on booking ${data.reference} is resolved`,
+        lines: [
+          `${BRAND.name} has looked into the booking for ${date}.`,
+          ...(data.note ? [`Decision: ${data.note}`] : []),
+        ],
+        action: 'See the booking',
       };
     case 'message.received':
       return {

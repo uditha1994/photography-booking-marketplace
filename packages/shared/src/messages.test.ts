@@ -51,3 +51,12 @@ describe('maskContactDetails', () => {
     expect(maskContactDetails('see you then').masked).toBe(false);
   });
 });
+
+describe('maskContactDetails with another placeholder', () => {
+  it('writes the given text where contact details were', () => {
+    expect(maskContactDetails('Ring 077 123 4567', '[removed]')).toEqual({
+      text: 'Ring [removed]',
+      masked: true,
+    });
+  });
+});

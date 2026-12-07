@@ -19,6 +19,7 @@ import {
   BookingRequestInput,
   BookingTransitionInput,
   DepositInput,
+  DisputeInput,
   MAX_UPLOAD_BYTES,
   type SessionUser,
 } from '@pbm/shared';
@@ -27,6 +28,7 @@ import { CurrentUser, Roles } from '../common/decorators.js';
 import { ZodPipe } from '../common/zod.pipe.js';
 import { ActionInPath } from './action-in-path.js';
 import { BookingsService } from './bookings.service.js';
+import { DisputesService } from './disputes.service.js';
 
 /**
  * One route per action rather than `:reference/:action`, which would also catch
@@ -41,7 +43,10 @@ const TRANSITION_PATHS = BookingAction.options.map((action) => `:reference/${act
 @Roles('CLIENT', 'VENDOR')
 @Controller('bookings')
 export class BookingsController {
-  constructor(private readonly bookings: BookingsService) {}
+  constructor(
+    private readonly bookings: BookingsService,
+    private readonly disputes: DisputesService,
+  ) {}
 
   @Roles('CLIENT')
   @Post()
@@ -86,6 +91,16 @@ export class BookingsController {
     @Param('id', ParseUUIDPipe) id: string,
   ): Promise<BookingDetail> {
     return this.bookings.rejectDeposit(user, reference, id);
+  }
+
+  /** Reports a problem to the platform. The other side is told. */
+  @Post(':reference/disputes')
+  openDispute(
+    @CurrentUser() user: SessionUser,
+    @Param('reference') reference: string,
+    @Body(new ZodPipe(DisputeInput)) input: DisputeInput,
+  ): Promise<BookingDetail> {
+    return this.disputes.open(user, reference, input);
   }
 
   /** Streams the slip, so there is no link that works without the session. */
