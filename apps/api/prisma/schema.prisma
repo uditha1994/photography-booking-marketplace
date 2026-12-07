@@ -501,6 +501,17 @@ model EmailOutbox {
   @@index([status, nextAttemptAt])
 }
 
+/// Requests counted per key in fixed windows, so limits hold across API instances.
+/// The key names the limit and who it counts, such as sign-in:ip:203.0.113.7.
+model RateLimitHit {
+  key         String
+  windowStart DateTime @db.Timestamptz(3)
+  hits        Int      @default(1)
+
+  @@id([key, windowStart])
+  @@index([windowStart])
+}
+
 model FeatureFlag {
   key         String   @id
   enabled     Boolean  @default(false)

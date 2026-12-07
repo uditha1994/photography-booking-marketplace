@@ -42,7 +42,7 @@ erDiagram
 | Offers | `Package`, `AvailabilityBlock` |
 | Bookings | `Booking`, `BookingEvent`, `DepositRecord`, `Message`, `Review`, `Dispute` |
 | Billing, dormant | `Plan`, `Subscription`, `CommissionRule` |
-| Platform | `StoredFile`, `FeatureFlag`, `AuditLog`, `EmailOutbox` |
+| Platform | `StoredFile`, `FeatureFlag`, `AuditLog`, `EmailOutbox`, `RateLimitHit` |
 
 ## Conventions
 
@@ -69,6 +69,7 @@ erDiagram
 | Booking always has a package and a snapshot | Required columns |
 | An event causes at most one email to each person | Unique `EmailOutbox.dedupeKey` |
 | One open dispute per booking | Bookings service, with the booking row locked |
+| A limit counts each request once, across API instances | Primary key on key and window, incremented with one upsert |
 
 ## Notes
 
@@ -97,3 +98,9 @@ reason they are shown, and the audit log holds who decided and when.
 
 **Disputes.** Each has a category, the opener's account of it, the admin's notes and
 the resolution.
+
+**Rate limits.** `RateLimitHit` counts requests per key in fixed windows, such as
+sign-ins from one address in a quarter of an hour. The API increments the row and
+reads the count back in one statement. Windows older than a day are deleted. The
+table holds no personal data beyond an IP address or an account id inside the key,
+and nothing in it is needed after the window ends.
