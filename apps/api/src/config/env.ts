@@ -19,13 +19,24 @@ const Env = z.object({
   MAIL_FROM: z.string().min(3).default('Shotbook <bookings@shotbook.lk>'),
   /** How often the outbox worker looks for email to send. 0 turns the worker off. */
   EMAIL_POLL_MS: z.coerce.number().int().min(0).default(5000),
+  /** Request limits. Off only for tests, which sign in more often than people do. */
+  RATE_LIMITS: z.enum(['on', 'off']).default('on'),
+  /**
+   * Which proxies may say who the caller is in X-Forwarded-For: Express's trust proxy
+   * value, such as "loopback" or "loopback, 10.0.0.0/8". It must name the web server
+   * and any load balancer, or every visitor counts as the web server's address.
+   */
+  TRUST_PROXY: z.string().min(1).default('loopback'),
 });
 export type Env = z.infer<typeof Env>;
 
 export const ENV = Symbol('ENV');
 
 export function loadEnv(source: NodeJS.ProcessEnv = process.env): Env {
-  const result = Env.safeParse(source);
+  const result = Env.refine((env) => env.NODE_ENV !== 'production' || env.RATE_LIMITS === 'on', {
+    message: 'RATE_LIMITS cannot be off in production',
+    path: ['RATE_LIMITS'],
+  }).safeParse(source);
   if (!result.success) {
     throw new Error(`Invalid configuration\n${z.prettifyError(result.error)}`);
   }

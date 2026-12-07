@@ -12,6 +12,7 @@ import { MessagingModule } from './messaging/messaging.module.js';
 import { NotificationsModule } from './notifications/notifications.module.js';
 import { PackagesModule } from './packages/packages.module.js';
 import { PrismaModule } from './prisma/prisma.module.js';
+import { RateLimitModule } from './rate-limit/rate-limit.module.js';
 import { ReviewsModule } from './reviews/reviews.module.js';
 import { RootController } from './root.controller.js';
 import { StorageModule } from './storage/storage.module.js';
@@ -22,6 +23,7 @@ import { VendorsModule } from './vendors/vendors.module.js';
     ConfigModule,
     PrismaModule,
     AuditModule,
+    RateLimitModule,
     StorageModule,
     IdentityModule,
     CatalogModule,

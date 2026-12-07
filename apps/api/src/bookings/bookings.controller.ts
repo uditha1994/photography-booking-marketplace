@@ -26,6 +26,8 @@ import {
 import type { Response } from 'express';
 import { CurrentUser, Roles } from '../common/decorators.js';
 import { ZodPipe } from '../common/zod.pipe.js';
+import { LIMITS } from '../rate-limit/limits.js';
+import { RateLimit } from '../rate-limit/rate-limit.decorator.js';
 import { ActionInPath } from './action-in-path.js';
 import { BookingsService } from './bookings.service.js';
 import { DisputesService } from './disputes.service.js';
@@ -49,6 +51,7 @@ export class BookingsController {
   ) {}
 
   @Roles('CLIENT')
+  @RateLimit([LIMITS.bookingRequest, 'user'])
   @Post()
   request(
     @CurrentUser() user: SessionUser,
@@ -71,6 +74,7 @@ export class BookingsController {
   }
 
   @Roles('CLIENT')
+  @RateLimit([LIMITS.upload, 'user'])
   @Post(':reference/deposits')
   @UseInterceptors(FileInterceptor('slip', { limits: { fileSize: MAX_UPLOAD_BYTES, files: 1 } }))
   submitDeposit(
@@ -94,6 +98,7 @@ export class BookingsController {
   }
 
   /** Reports a problem to the platform. The other side is told. */
+  @RateLimit([LIMITS.report, 'user'])
   @Post(':reference/disputes')
   openDispute(
     @CurrentUser() user: SessionUser,
