@@ -9,15 +9,10 @@ import {
 } from '@pbm/shared';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { PASSWORD, startTestApp } from './helpers.js';
+import { PNG } from './images.js';
 
 const { app, prisma, http, login } = await startTestApp();
 afterAll(() => app.close());
-
-// The smallest content that is still a PNG by its signature.
-const PNG = Buffer.concat([
-  Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]),
-  Buffer.from('slip'),
-]);
 
 const attributes = {
   hours: 3,

@@ -1,16 +1,12 @@
 import type { VendorApplication } from '@pbm/shared';
 import { MAX_UPLOAD_BYTES } from '@pbm/shared';
+import sharp from 'sharp';
 import { afterAll, beforeEach, describe, expect, it } from 'vitest';
 import { ADMIN_ORIGIN, PASSWORD, startTestApp } from './helpers.js';
+import { FAKE_PNG, PHONE_JPEG, PNG } from './images.js';
 
 const { app, prisma, http, login, adminCookie } = await startTestApp();
 afterAll(() => app.close());
-
-// The smallest content that is still a PNG by its signature.
-const PNG = Buffer.concat([
-  Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]),
-  Buffer.from('test image'),
-]);
 
 const profile = {
   vendorType: 'PHOTOGRAPHER',
@@ -263,7 +259,7 @@ describe('files', () => {
     }
 
     const opened = await adminGet(`/documents/${verification.idFileId}`).expect(200);
-    expect(opened.body).toEqual(PNG);
+    expect((await sharp(opened.body as Buffer).metadata()).format).toBe('png');
     expect(opened.headers['cache-control']).toBe('private, no-store');
     expect(
       await prisma.auditLog.count({ where: { action: 'document.read', entityId: file.id } }),
@@ -362,5 +358,35 @@ describe('review', () => {
       .set(vendor.auth)
       .send({ decision: 'APPROVED' })
       .expect(403);
+  });
+});
+
+describe('uploaded photos', () => {
+  it('lose their location and camera details, and are turned the right way up', async () => {
+    const before = await sharp(PHONE_JPEG).metadata();
+    expect(before.exif).toBeDefined();
+    expect(before.orientation).toBe(6);
+    expect(PHONE_JPEG.includes('TestPhone')).toBe(true);
+
+    const vendor = await newVendor();
+    await vendor.saveProfile().expect(200);
+    const { body } = await vendor.addPhoto(PHONE_JPEG).expect(201);
+    const photo = (body as VendorApplication).portfolio.at(-1)!;
+    const stored = Buffer.from(await (await fetch(photo.url)).arrayBuffer());
+
+    const after = await sharp(stored).metadata();
+    expect(after.format).toBe('jpeg');
+    expect(after.exif).toBeUndefined();
+    expect(after.orientation).toBeUndefined();
+    // Stored 6 wide by 4 high and tagged to turn, so it is kept 4 wide by 6 high.
+    expect([after.width, after.height]).toEqual([4, 6]);
+    expect(stored.includes('TestPhone')).toBe(false);
+  });
+
+  it('are refused when the bytes only start like an image', async () => {
+    const vendor = await newVendor();
+    await vendor.saveProfile().expect(200);
+    const { body } = await vendor.addPhoto(FAKE_PNG).expect(400);
+    expect(body.error.code).toBe('UNSUPPORTED_FILE');
   });
 });

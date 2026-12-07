@@ -17,6 +17,7 @@ import { ENV, type Env } from '../config/env.js';
 import type { FileKind, StoredFile } from '../generated/prisma/client.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { s3Config } from './s3-config.js';
+import { cleanImage } from './clean-image.js';
 import { sniffImage } from './sniff-image.js';
 
 @Injectable()
@@ -35,10 +36,19 @@ export class StorageService implements OnModuleDestroy {
     this.s3.destroy();
   }
 
-  /** Only portfolio images are public. Every other kind goes to the private bucket. */
-  async saveImage(ownerId: string, kind: FileKind, data: Buffer | undefined): Promise<StoredFile> {
-    const contentType = data && sniffImage(data);
-    if (!data || !contentType) {
+  /**
+   * Stores an image written again without its metadata, so a photo never gives away
+   * where it was taken. Only portfolio images are public. Every other kind goes to
+   * the private bucket.
+   */
+  async saveImage(
+    ownerId: string,
+    kind: FileKind,
+    upload: Buffer | undefined,
+  ): Promise<StoredFile> {
+    const contentType = upload && sniffImage(upload);
+    const data = contentType ? await cleanImage(upload, contentType) : null;
+    if (!contentType || !data) {
       throw new BadRequestException({
         code: 'UNSUPPORTED_FILE',
         message: 'Choose a JPEG, PNG or WebP image',

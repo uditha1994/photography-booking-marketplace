@@ -1,16 +1,11 @@
 import { addDays, todayInSriLanka } from '@pbm/shared';
 import { expect } from 'vitest';
 import { PASSWORD, type startTestApp } from './helpers.js';
+import { PNG } from './images.js';
 
 type TestApp = Awaited<ReturnType<typeof startTestApp>>;
 export type Auth = { Authorization: string };
 export const bearer = (token: string): Auth => ({ Authorization: `Bearer ${token}` });
-
-// The smallest content that is still a PNG by its signature.
-export const PNG = Buffer.concat([
-  Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]),
-  Buffer.from('slip'),
-]);
 
 export const CLIENT_PHONE = '0712345678';
 
