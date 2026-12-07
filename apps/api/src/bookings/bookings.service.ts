@@ -13,6 +13,7 @@ import {
   BOOKING_MIN_DAYS_AHEAD,
   BOOKING_RESPONSE_HOURS,
   BOOKING_STATUS_LABELS,
+  BRAND,
   type BookingAction,
   type BookingDetail,
   type BookingList,
@@ -23,11 +24,14 @@ import {
   type BookingTransitionInput,
   CONTACT_VISIBLE_STATUSES,
   type DepositInput,
+  DISPUTABLE_STATUSES,
+  DISPUTE_WINDOW_DAYS,
   nextStatus,
   type PublicPackage,
   type SessionUser,
   todayInSriLanka,
 } from '@pbm/shared';
+import { FeatureFlagsService } from '../admin/feature-flags.service.js';
 import { AvailabilityService } from '../availability/availability.service.js';
 import { BillingService } from '../billing/billing.service.js';
 import { Prisma, type StoredFile } from '../generated/prisma/client.js';
@@ -41,6 +45,9 @@ import { packageInclude, toPublicPackage, visiblePackage } from '../vendors/mark
 const toDate = (day: string) => new Date(`${day}T00:00:00Z`);
 const toDay = (date: Date) => date.toISOString().slice(0, 10);
 const HOUR_MS = 60 * 60 * 1000;
+
+const ADMIN_CANCELLABLE = new Set<BookingStatus>(['REQUESTED', 'ACCEPTED', 'CONFIRMED']);
+const BRAND_NAME = BRAND.name;
 
 const notFound = () => new NotFoundException({ code: 'NOT_FOUND', message: 'No such booking' });
 const conflict = (code: string, message: string) => new ConflictException({ code, message });
@@ -60,6 +67,7 @@ const includeFor = (userId: string) =>
     district: true,
     deposits: { orderBy: { submittedAt: 'asc' } },
     events: { orderBy: { createdAt: 'asc' }, include: { actor: { select: { id: true } } } },
+    disputes: { orderBy: { createdAt: 'asc' } },
     _count: { select: { messages: { where: { readAt: null, senderId: { not: userId } } } } },
   }) as const satisfies Prisma.BookingInclude;
 
@@ -79,6 +87,13 @@ export interface BookingAccess {
   status: BookingStatus;
   party: BookingParty;
   viewerId: string;
+  vendorId: string;
+  /** YYYY-MM-DD */
+  eventDate: string;
+  packageTitle: string;
+  clientName: string;
+  /** When the booking was marked completed, if it was. */
+  completedAt: Date | null;
   /** The other side's user id and the name the reader knows them by. */
   other: { userId: string; name: string };
   /** The reader's name, as the other side knows them. */
@@ -100,9 +115,16 @@ export class BookingsService {
     private readonly billing: BillingService,
     private readonly storage: StorageService,
     private readonly notifications: NotificationsService,
+    private readonly flags: FeatureFlagsService,
   ) {}
 
   async request(user: SessionUser, input: BookingRequestInput): Promise<BookingDetail> {
+    if (!(await this.flags.isEnabled('CLIENT_BOOKINGS_OPEN'))) {
+      throw conflict(
+        'BOOKINGS_NOT_OPEN',
+        'Booking opens soon. Save photographers to your shortlist in the meantime',
+      );
+    }
     const row = await this.prisma.package.findFirst({
       where: { id: input.packageId, ...visiblePackage, vendor: { status: 'APPROVED' } },
       include: {
@@ -234,6 +256,12 @@ export class BookingsService {
       status: booking.status,
       party: viewer.party,
       viewerId: user.id,
+      vendorId: booking.vendorId,
+      eventDate: toDay(booking.eventDate),
+      packageTitle: (booking.packageSnapshot as PublicPackage).title,
+      clientName: booking.client.name,
+      completedAt:
+        booking.events.findLast((event) => event.toStatus === 'COMPLETED')?.createdAt ?? null,
       other: isClient
         ? { userId: booking.vendor.userId, name: booking.vendor.displayName }
         : { userId: booking.clientId, name: booking.client.name },
@@ -389,6 +417,35 @@ export class BookingsService {
     });
     this.notifications.kick();
     return this.get(user, reference);
+  }
+
+  /**
+   * An admin cancels a booking, usually to settle a dispute. Both sides are told,
+   * a held date is freed, and `alsoInside` runs in the same transaction.
+   */
+  async cancelByAdmin(
+    bookingId: string,
+    adminId: string,
+    note: string,
+    alsoInside: (tx: Prisma.TransactionClient) => Promise<void>,
+  ): Promise<void> {
+    const booking = await this.prisma.booking.findUniqueOrThrow({
+      where: { id: bookingId },
+      include: includeFor(adminId),
+    });
+    if (!ADMIN_CANCELLABLE.has(booking.status)) {
+      throw conflict('INVALID_TRANSITION', 'Only an open booking can be cancelled');
+    }
+    await this.move(booking.id, booking.status, 'CANCELLED', adminId, note, async (tx, eventId) => {
+      if (booking.status === 'CONFIRMED') await this.availability.releaseBooking(booking.id, tx);
+      await alsoInside(tx);
+      return (['CLIENT', 'VENDOR'] as const).map((side) =>
+        this.email(booking, side, 'booking.cancelled', eventId, {
+          actorName: BRAND_NAME,
+          note,
+        }),
+      );
+    });
   }
 
   /** A slip, for either side of its booking and nobody else. */
@@ -556,12 +613,44 @@ export class BookingsService {
       events: row.events.map((event) => ({
         fromStatus: event.fromStatus,
         toStatus: event.toStatus,
-        by: event.actor ? (event.actor.id === row.clientId ? 'CLIENT' : 'VENDOR') : null,
+        by: !event.actor
+          ? null
+          : event.actor.id === row.clientId
+            ? 'CLIENT'
+            : event.actor.id === row.vendor.userId
+              ? 'VENDOR'
+              : 'ADMIN',
         note: event.note,
         at: event.createdAt.toISOString(),
       })),
       actions,
       canSubmitDeposit: party === 'CLIENT' && row.status === 'ACCEPTED' && !pending,
+      disputes: row.disputes.map((item) => ({
+        id: item.id,
+        category: item.category,
+        reason: item.reason,
+        status: item.status,
+        openedBy: item.openedById === row.clientId ? 'CLIENT' : 'VENDOR',
+        createdAt: item.createdAt.toISOString(),
+        resolution: item.resolution,
+        resolvedAt: item.resolvedAt?.toISOString() ?? null,
+      })),
+      canDispute: canDispute(row),
     };
   }
+}
+
+/**
+ * A problem can be reported once something was agreed, until two months after the
+ * event, and while no other report on the booking is open.
+ */
+export function canDispute(
+  row: { status: BookingStatus; eventDate: Date; disputes: { status: 'OPEN' | 'RESOLVED' }[] },
+  today: string = todayInSriLanka(),
+): boolean {
+  return (
+    DISPUTABLE_STATUSES.includes(row.status) &&
+    today <= addDays(toDay(row.eventDate), DISPUTE_WINDOW_DAYS) &&
+    !row.disputes.some((item) => item.status === 'OPEN')
+  );
 }

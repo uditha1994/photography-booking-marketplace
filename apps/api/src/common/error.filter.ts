@@ -36,6 +36,9 @@ export class ErrorFilter implements ExceptionFilter {
         ...(fields.details === undefined ? {} : { details: fields.details }),
       },
     };
+    if (typeof fields.retryAfter === 'number') {
+      response.setHeader('Retry-After', String(fields.retryAfter));
+    }
     response.status(status).json(body);
   }
 }

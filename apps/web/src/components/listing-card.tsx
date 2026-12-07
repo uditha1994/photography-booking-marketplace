@@ -2,6 +2,7 @@ import type { ListingCard as Card } from '@pbm/shared';
 import { ViewfinderMark, Tilt } from '@pbm/ui';
 import Link from 'next/link';
 import { PriceLine } from './price-line';
+import { TrustLine } from './trust-line';
 import { VendorFacts } from './vendor-facts';
 
 /** A photographer as a lifted print: their work on top, the facts and packages below. */
@@ -34,6 +35,7 @@ export function ListingCard({ card }: { card: Card }) {
           </h2>
           <p className="text-ink-soft">{card.baseDistrict}</p>
         </div>
+        <TrustLine rating={card.rating} completedBookings={card.completedBookings} />
         <VendorFacts {...card} />
         <p className="text-sm text-ink-soft">{card.services.join(', ')}</p>
         <div className="mt-auto border-t-2 border-dashed border-line pt-3">

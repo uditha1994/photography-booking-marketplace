@@ -34,7 +34,7 @@ is visible before the code arrives.
 
 ```mermaid
 flowchart LR
-    R["Request"] --> H["helmet, CORS,<br/>origin check"] --> G1["AuthGuard<br/>token, user still active"] --> G2["RolesGuard"] --> P["ZodPipe<br/>shared schema"] --> C["Controller"] --> S["Service"] --> D["Prisma"]
+    R["Request"] --> H["helmet, CORS,<br/>origin check"] --> G1["AuthGuard<br/>token, user still active"] --> G2["RolesGuard"] --> G3["RateLimitGuard"] --> P["ZodPipe<br/>shared schema"] --> C["Controller"] --> S["Service"] --> D["Prisma"]
     S -. error .-> F["Error filter"]
 ```
 
@@ -43,6 +43,11 @@ flowchart LR
 - Input is validated with a schema from `packages/shared`. There is no second
   definition of a shape in the API.
 - Errors share one body: `{ "error": { "code", "message", "details"? } }`.
+- A route that someone could abuse by repeating it carries
+  `@RateLimit([LIMITS.x, 'user' | 'ip' | 'email'])`. The limits live in
+  `src/rate-limit/limits.ts`.
+- Uploaded images are stored only as `StorageService.saveImage` encodes them
+  again, without their metadata.
 
 ## API conventions
 
@@ -98,7 +103,8 @@ address or phone number.
 | Endpoint | Does |
 | --- | --- |
 | `GET /categories/:slug/vendors` | Approved vendors with a published package in the category. Filters: `district` (base or served), `date` (not blocked or booked), `service`, `language`, `femaleLed`, `drone`. Sort: `relevance` by default, `price-low`, `price-high`. Twelve a page |
-| `GET /vendors/:slug` | Profile, portfolio and published packages |
+| `GET /vendors/:slug` | Profile, portfolio, published packages, rating summary and the latest 20 visible reviews |
+| `GET /sitemap` | Every approved vendor's slug and when it last changed, for `sitemap.xml` |
 | `GET /vendors/:slug/packages/:id` | One published package |
 | `GET /vendors/:slug/dates/:date` | Whether the vendor is free that day |
 
@@ -106,8 +112,16 @@ A listing card carries a `PackageSpread`: one package by name and price, or the
 range across several. Never a lone lowest price. `spreadPackages` in
 `packages/shared` is the one place that rule is written.
 
-Relevance counts the vendor's packages in the category, then how recently they
-changed. Reviews and completed bookings join it in week 7. Filtering and sorting
+Cards and profiles carry `rating` (mean of visible reviews to one decimal, and the
+count) and `completedBookings`. Relevance is
+
+```text
+min(packages in the category, 5) + min(completed bookings, 10) + (average − 3) × min(reviews, 10)
+```
+
+so a vendor with no reviews scores on packages and completed work alone, the
+rating counts for more as reviews add up, and a low average pulls a vendor down.
+Ties go to the most recently changed. Filtering and sorting
 happen in one query and in memory, which is fine for hundreds of vendors; the
 proposal's search engine waits until a measurement says otherwise.
 
@@ -203,6 +217,86 @@ Email goes through a transactional outbox, `EmailOutbox`
 | `deposit.rejected` | Client | The vendor did not receive the money |
 | `message.received` | The other side | The first unread message in a run |
 
+## Reviews
+
+The `reviews` module owns `Review`. It finds bookings through
+`BookingsService.access`, so the same user filter applies.
+
+| Route | Who | What |
+| --- | --- | --- |
+| `GET /v1/bookings/:reference/review` | Both | The review, `canWrite`, `writeUntil`, `canReply` and any `hiddenReason` |
+| `POST /v1/bookings/:reference/review` | Client | One to five stars and up to 1,000 characters |
+| `POST /v1/bookings/:reference/review/reply` | Vendor | One public answer |
+| `GET /v1/admin/reviews?hidden=` | Admin | All reviews, or hidden or shown ones |
+| `PUT /v1/admin/reviews/:id/moderation` | Admin | Hide with a reason, or show again |
+
+- A review exists only for a `COMPLETED` booking, written by its client, within 60
+  days of completion. Anything else answers 409: `NOT_REVIEWER`, `NOT_COMPLETED`,
+  `REVIEW_CLOSED`, or `ALREADY_REVIEWED` from the unique booking id. There is no
+  other route that creates one.
+- The vendor id is copied from the booking, so profile reads need no join.
+- The vendor gets a `review.received` email. The completion email invites the
+  client to write one.
+- In public the author is "Nadee P." and the event is a month, not a day. The
+  comment and the reply pass through `maskContactDetails` on every read.
+- A hidden review leaves the profile and the rating, and both sides see the
+  reason on the booking. Moderation is audited as `review.hidden` or
+  `review.shown`.
+
+## Disputes
+
+`Dispute` belongs to `bookings`, which owns the booking it locks.
+
+| Route | Who | What |
+| --- | --- | --- |
+| `POST /v1/bookings/:reference/disputes` | Both | Category and at least 20 characters |
+| `GET /v1/admin/disputes?status=` | Admin | Open by default, or resolved |
+| `GET /v1/admin/disputes/:id` | Admin | Both sides' details, history, slips and messages as written. Audited as `dispute.read` |
+| `PUT /v1/admin/disputes/:id/notes` | Admin | Notes only admins see |
+| `POST /v1/admin/disputes/:id/resolve` | Admin | The decision, and optionally `cancelBooking` |
+
+- A report can be made on an accepted, confirmed, completed or cancelled booking,
+  up to 60 days after the event, while no other report on it is open. Opening
+  locks the booking row with `SELECT ... FOR UPDATE` and checks again, so two
+  reports at once cannot both open. Otherwise 409 `CANNOT_DISPUTE`.
+- The other side gets a `dispute.opened` email with the category, not the text.
+- Resolving writes the decision once: a second attempt finds the report no longer
+  open and answers 409. Both sides get `dispute.resolved` with the decision.
+- With `cancelBooking`, the booking moves to `CANCELLED` in the same transaction,
+  through the same status guard as any other change, with an `ADMIN` event, the
+  date released if it was held and the cancellation emails.
+
+## Takedown and feature flags
+
+- `GET /v1/admin/vendors?status=` lists vendors with their published package count.
+  `POST /v1/admin/vendors/:vendorId/status` suspends an approved vendor with a
+  reason the vendor reads, or reinstates a suspended one. A suspended vendor
+  leaves the marketplace and the sitemap at once and cannot be requested; bookings
+  already made stay. Audited as `vendor.suspended` and `vendor.reinstated`.
+- `CLIENT_BOOKINGS_OPEN` keeps booking requests closed until enough photographers
+  are listed. Off, a request answers 409 `BOOKINGS_NOT_OPEN` and the package page
+  says booking opens soon. A missing flag counts as off. It is seeded off; the
+  demo accounts turn it on so local and test environments can book.
+  `GET /v1/flags` is public and returns the flags the web site reads.
+  `PUT /v1/admin/feature-flags/:key` changes one and is audited.
+
+## Metrics
+
+`GET /v1/admin/metrics` reads the live tables each time. No events are collected
+in the browser.
+
+| Figure | Counts |
+| --- | --- |
+| Supply | Approved vendors, those with a published package, applications waiting |
+| Requests by week | Requests per Monday-to-Sunday week, last eight, and how many of them were ever confirmed |
+| Answered in time | Of requests in the last 30 days that were answered or expired, those answered |
+| Reached confirmed | Of requests in the last 90 days that are closed, those ever confirmed |
+| Reviewed | Of completed bookings, those with a review |
+| Left after contact | Of requests in the last 90 days that closed without confirming, those whose messages tried to share contact details |
+| Open disputes | Reports waiting for a decision |
+
+Rates carry `part`, `whole` and `rateBps`, which is null when the whole is zero.
+
 ## Vendor earnings
 
 `GET /v1/vendor/earnings` sums the vendor's own bookings: confirmed work still to
@@ -221,7 +315,8 @@ stateDiagram-v2
     PENDING_REVIEW --> APPROVED: admin approves
     PENDING_REVIEW --> REJECTED: admin rejects with a reason
     REJECTED --> PENDING_REVIEW: vendor sends it again
-    APPROVED --> SUSPENDED: admin suspends, week 7
+    APPROVED --> SUSPENDED: admin suspends with a reason
+    SUSPENDED --> APPROVED: admin reinstates
 ```
 
 An application needs a profile, at least three portfolio photos, an ID photo and a
@@ -241,4 +336,7 @@ correctness.
 
 Unit tests sit beside the code. Integration tests run the real Nest application
 against PostgreSQL, because guards, constraints and transactions are what they
-need to prove.
+need to prove. Rate limits are off in tests except in `rate-limits.test.ts`,
+which turns them on through `startTestApp([], { RATE_LIMITS: 'on' })`.
+`route-access.test.ts` must pass for every new route. The browser tests are
+described in [infrastructure](infrastructure.md#continuous-integration).

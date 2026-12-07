@@ -10,3 +10,4 @@
 | [0006](0006-branching.md) | Branching |
 | [0007](0007-uploads.md) | Uploads pass through the API |
 | [0008](0008-email-outbox.md) | Email through an outbox in the database |
+| [0009](0009-rate-limits-in-postgres.md) | Rate limits counted in PostgreSQL |

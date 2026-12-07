@@ -20,3 +20,13 @@ export function moment(iso: string): string {
     timeZone: 'Asia/Colombo',
   }).format(new Date(iso));
 }
+
+/** 4 December 2026, the Sri Lankan day of a moment. */
+export function day(iso: string): string {
+  return new Intl.DateTimeFormat('en-GB', {
+    day: 'numeric',
+    month: 'long',
+    year: 'numeric',
+    timeZone: 'Asia/Colombo',
+  }).format(new Date(iso));
+}

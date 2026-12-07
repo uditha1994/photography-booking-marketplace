@@ -54,6 +54,7 @@ export class VendorsService {
     return {
       status: vendor?.status ?? 'DRAFT',
       rejectionReason: vendor?.status === 'REJECTED' ? (latest?.reason ?? null) : null,
+      statusReason: vendor?.status === 'SUSPENDED' ? vendor.statusReason : null,
       profile: vendor ? toProfile(vendor) : null,
       portfolio: vendor ? toPortfolio(vendor, this.storage) : [],
       missing,

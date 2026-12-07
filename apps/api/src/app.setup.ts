@@ -9,12 +9,21 @@ import { ENV, type Env } from './config/env.js';
 /** Shared by the server and the integration tests, so both run the same pipeline. */
 export function setupApp(app: INestApplication): void {
   const env = app.get<Env>(ENV);
+  const express = app.getHttpAdapter().getInstance() as Express;
+  express.set('trust proxy', trustProxy(env.TRUST_PROXY));
   app.use(helmet());
   app.use(cookieParser());
   app.enableCors({ origin: [env.WEB_ORIGIN, env.ADMIN_ORIGIN], credentials: true });
   app.setGlobalPrefix('v1', { exclude: ['/', 'health'] });
   app.useGlobalFilters(new ErrorFilter());
   app.enableShutdownHooks();
+}
+
+/** Express takes a hop count, a boolean or a list of addresses and subnets. */
+export function trustProxy(value: string): number | boolean | string {
+  if (/^\d+$/.test(value)) return Number(value);
+  if (value === 'true' || value === 'false') return value === 'true';
+  return value;
 }
 
 /**

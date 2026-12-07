@@ -262,3 +262,13 @@ describe('shortlist', () => {
       .expect(403);
   });
 });
+
+describe('sitemap', () => {
+  it('lists approved profiles only, for search engines', async () => {
+    const { body } = await http().get('/v1/marketplace/sitemap').expect(200);
+    const slugs = body.items.map((item: { slug: string }) => item.slug);
+    expect(slugs).toContain('gampaha-free');
+    expect(slugs).not.toContain('not-approved');
+    expect(body.items[0]).toEqual({ slug: expect.any(String), updatedAt: expect.any(String) });
+  });
+});

@@ -51,7 +51,18 @@ src/
 | `/[category]/[district]` | Category in a district, the address search engines index | 4 |
 | `/photographers/[slug]` | Vendor profile, date check, packages, portfolio | 4 |
 | `/photographers/[slug]/packages/[id]` | Package with the full inclusion list | 4 |
-| `/how-it-works`, `/terms`, `/refunds` | Information pages | 7 |
+| `/how-it-works` | The booking steps, from request to review | 7 |
+| `/terms`, `/refunds`, `/privacy` | Policy pages, marked as drafts until legal review | 7 |
+| `/sitemap.xml`, `/robots.txt` | Home, categories, approved profiles and policy pages. Built on request, with the vendor list cached for an hour | 7 |
+
+Public pages set a canonical address without filters, and profiles add their first
+portfolio photo for link previews. Every rating carries the number in text, never
+stars alone.
+
+Booking pages show the review, the client's review form once the booking is
+completed, the vendor's one answer, and reported problems with a form to report
+one. The package page reads `GET /v1/flags` and shows "Booking opens soon" in place
+of the request form while client bookings are closed.
 
 Filters and the date check are plain GET forms, so search works without
 JavaScript and every result has an address that can be shared.
@@ -60,8 +71,12 @@ JavaScript and every result has an address that can be shared.
 
 React, Vite, React Router and TanStack Query. It talks to the API directly from
 the browser with an HttpOnly cookie, so no token is readable by script. Sections:
-vendor applications, categories (open or closed, minimum prices) and feature
-flags.
+vendor applications, disputes (messages as written, notes, a decision that can
+cancel the booking), reviews (hide with a reason, show again), vendors (suspend
+and reinstate), metrics, categories (open or closed, minimum prices) and feature
+flags (on and off).
+
+Filters such as a dispute's status are in the address, so a reload keeps them.
 
 ## packages/ui
 

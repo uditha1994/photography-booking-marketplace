@@ -1,4 +1,5 @@
 import {
+  applyDecorators,
   Body,
   Controller,
   Delete,
@@ -23,10 +24,15 @@ import {
 import type { z } from 'zod';
 import { CurrentUser, Roles } from '../common/decorators.js';
 import { ZodPipe } from '../common/zod.pipe.js';
+import { LIMITS } from '../rate-limit/limits.js';
+import { RateLimit } from '../rate-limit/rate-limit.decorator.js';
 import { VendorsService } from './vendors.service.js';
 
 const ImageUpload = () =>
-  UseInterceptors(FileInterceptor('file', { limits: { fileSize: MAX_UPLOAD_BYTES, files: 1 } }));
+  applyDecorators(
+    RateLimit([LIMITS.upload, 'user']),
+    UseInterceptors(FileInterceptor('file', { limits: { fileSize: MAX_UPLOAD_BYTES, files: 1 } })),
+  );
 
 /** A vendor's own application. The signed-in user decides whose it is. */
 @Roles('VENDOR')

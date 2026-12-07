@@ -3,6 +3,7 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { BookingList } from '@/components/booking-list';
 import { NextBooking } from '@/components/next-booking';
+import { TrustLine } from '@/components/trust-line';
 import { VendorFacts } from '@/components/vendor-facts';
 import { ShortlistButton } from '@/components/shortlist-button';
 import { fetchBookings } from '@/lib/bookings-api';
@@ -85,6 +86,7 @@ export default async function AccountPage() {
                   {item.packageCount === 1 ? '1 package' : `${item.packageCount} packages`}:{' '}
                   {item.services.join(', ')}
                 </p>
+                <TrustLine rating={item.rating} completedBookings={item.completedBookings} />
                 <VendorFacts {...item} />
                 <ShortlistButton slug={item.slug} saved />
               </li>

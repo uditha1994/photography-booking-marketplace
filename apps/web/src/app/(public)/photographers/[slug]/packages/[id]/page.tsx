@@ -8,7 +8,7 @@ import { ActionForm } from '@/components/action-form';
 import { DateCheckForm } from '@/components/date-check';
 import { Field } from '@/components/field';
 import { PackageTicket } from '@/components/package-ticket';
-import { fetchPublicPackage, fetchPublicVendor } from '@/lib/api';
+import { fetchFlags, fetchPublicPackage, fetchPublicVendor } from '@/lib/api';
 import { getCurrentUser } from '@/lib/session';
 import { readDateCheck } from '../../read-date';
 
@@ -21,6 +21,7 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
     ? {
         title: `${detail.package.title} by ${detail.vendor.displayName}`,
         description: `${detail.package.service.name} package for ${formatRupees(detail.package.priceCents)}, with every inclusion stated.`,
+        alternates: { canonical: `/photographers/${slug}/packages/${id}` },
       }
     : {};
 }
@@ -33,11 +34,12 @@ export default async function PackagePage({
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
   const { slug, id } = await params;
-  const [detail, profile, dateCheck, user] = await Promise.all([
+  const [detail, profile, dateCheck, user, flags] = await Promise.all([
     fetchPublicPackage(slug, id),
     fetchPublicVendor(slug),
     readDateCheck(slug, searchParams),
     getCurrentUser(),
+    fetchFlags(),
   ]);
   if (!detail || !profile) notFound();
   const { vendor, package: item } = detail;
@@ -76,7 +78,14 @@ export default async function PackagePage({
             {formatRupees(item.depositCents)} deposit by bank transfer and send the slip. The date
             is yours once they receive it.
           </p>
-          {user?.role === 'CLIENT' && (
+          {!flags.clientBookingsOpen && (
+            <p className="max-w-prose rounded-control bg-accent-soft px-4 py-3">
+              <span className="font-semibold">Booking opens soon.</span> We are bringing
+              photographers on board first. Save {vendor.displayName} to your shortlist from their
+              profile, and send your request when booking opens.
+            </p>
+          )}
+          {flags.clientBookingsOpen && user?.role === 'CLIENT' && (
             <ActionForm action={requestBooking} submitLabel="Send request" pendingLabel="Sending">
               <input type="hidden" name="packageId" value={item.id} />
               <div className="grid gap-4 sm:grid-cols-2">
@@ -128,14 +137,14 @@ export default async function PackagePage({
               </Field>
             </ActionForm>
           )}
-          {!user && (
+          {flags.clientBookingsOpen && !user && (
             <p>
               <Link href={`/sign-up?next=${encodeURIComponent(here)}`}>Create an account</Link> or{' '}
               <Link href={`/sign-in?next=${encodeURIComponent(here)}`}>sign in</Link> to send a
               request.
             </p>
           )}
-          {user && user.role !== 'CLIENT' && (
+          {flags.clientBookingsOpen && user && user.role !== 'CLIENT' && (
             <p className="text-ink-soft">Requests are sent from a client account.</p>
           )}
         </section>

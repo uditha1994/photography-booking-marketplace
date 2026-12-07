@@ -25,6 +25,8 @@ export default async function setup() {
     PUBLIC_FILES_URL: 'http://localhost:7070/pbm-test-public',
     // Tests send email by calling drain(), so nothing runs behind their back.
     EMAIL_POLL_MS: '0',
+    // Tests sign in far more often than people do. rate-limits.test.ts turns them on.
+    RATE_LIMITS: 'off',
   });
   execFileSync('pnpm', ['exec', 'prisma', 'migrate', 'deploy'], { stdio: 'inherit' });
   await setupStorage(loadEnv());

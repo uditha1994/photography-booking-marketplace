@@ -29,7 +29,9 @@ export function SignInForm({ next }: { next: string | null }) {
       setError(
         result?.error === 'CredentialsSignin'
           ? 'The email or password is not correct.'
-          : 'Sign in is not available right now. Try again in a minute.',
+          : result?.error === 'RATE_LIMITED'
+            ? 'Too many sign-in attempts. Wait 15 minutes, then try again.'
+            : 'Sign in is not available right now. Try again in a minute.',
       );
     } catch {
       setError('Sign in is not available right now. Check your connection and try again.');

@@ -1,6 +1,7 @@
 packages:
   - apps/*
   - packages/*
+  - e2e
 
 catalog:
   '@types/node': ^22.20.7
@@ -20,3 +21,13 @@ allowBuilds:
   prisma: true
 
 minimumReleaseAgeStrict: true
+
+# Patched versions of packages that dependencies pin. Review at each dependency audit.
+overrides:
+  # An optional peer of next-auth, used only by its email provider. The web app signs
+  # in with credentials, so it is left out.
+  'next-auth>nodemailer': '-'
+  # Prisma's config loader pins an effect release with a ReDoS advisory.
+  '@prisma/config>effect': ^3.22.1
+  # A build tool only, never in the running API.
+  '@nestjs/cli>minimatch': ^11.0.10

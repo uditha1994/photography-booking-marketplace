@@ -3,6 +3,7 @@ import { Test } from '@nestjs/testing';
 import request from 'supertest';
 import { seedDemoAccounts, seedReferenceData } from '../prisma/seed-data.js';
 import { AppModule } from '../src/app.module.js';
+import { ENV, type Env, loadEnv } from '../src/config/env.js';
 import { addNotFoundFallback, setupApp } from '../src/app.setup.js';
 import { PrismaService } from '../src/prisma/prisma.service.js';
 
@@ -10,8 +11,11 @@ export const PASSWORD = 'integration-test-password';
 export const ADMIN_ORIGIN = 'http://localhost:5173';
 
 /** A running application on an empty, freshly seeded test database. */
-export async function startTestApp(controllers: Type[] = []) {
-  const module = await Test.createTestingModule({ imports: [AppModule], controllers }).compile();
+export async function startTestApp(controllers: Type[] = [], env: Partial<Env> = {}) {
+  const module = await Test.createTestingModule({ imports: [AppModule], controllers })
+    .overrideProvider(ENV)
+    .useValue({ ...loadEnv(), ...env })
+    .compile();
   const app: INestApplication = module.createNestApplication();
   setupApp(app);
   await app.init();

@@ -9,9 +9,14 @@ import {
 import type { CookieOptions, Response } from 'express';
 import { CurrentUser, Public } from '../common/decorators.js';
 import { ZodPipe } from '../common/zod.pipe.js';
+import { LIMITS } from '../rate-limit/limits.js';
+import { RateLimit } from '../rate-limit/rate-limit.decorator.js';
 import { ENV, type Env } from '../config/env.js';
 import { ADMIN_COOKIE } from './auth.guard.js';
 import { AuthService, TOKEN_LIFETIME_SECONDS } from './auth.service.js';
+
+/** Web and admin sign-in share the counts, so guessing cannot switch doors. */
+const SignInLimits = () => RateLimit([LIMITS.signInAccount, 'email'], [LIMITS.signInAddress, 'ip']);
 
 @Controller('auth')
 export class AuthController {
@@ -21,6 +26,7 @@ export class AuthController {
   ) {}
 
   @Public()
+  @SignInLimits()
   @Post('login')
   @HttpCode(200)
   login(@Body(new ZodPipe(LoginInput)) input: LoginInput): Promise<LoginResponse> {
@@ -28,6 +34,7 @@ export class AuthController {
   }
 
   @Public()
+  @RateLimit([LIMITS.signUpAddress, 'ip'])
   @Post('register/vendor')
   registerVendor(
     @Body(new ZodPipe(RegisterVendorInput)) input: RegisterVendorInput,
@@ -36,6 +43,7 @@ export class AuthController {
   }
 
   @Public()
+  @RateLimit([LIMITS.signUpAddress, 'ip'])
   @Post('register/client')
   registerClient(
     @Body(new ZodPipe(RegisterClientInput)) input: RegisterClientInput,
@@ -44,6 +52,7 @@ export class AuthController {
   }
 
   @Public()
+  @SignInLimits()
   @Post('admin/login')
   @HttpCode(200)
   async adminLogin(
